@@ -1,0 +1,22 @@
+###################################
+## Elyon-cms
+###################################
+
+# Archivos de entorno
+.env
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Archivos de IDE / Editor
+.vscode/
+.idea/
+*.swp
+
+# Archivos temporales
+tmp/
+temp/
+
+# Archivos generados por PHP
+*.log
