@@ -67,7 +67,7 @@ Los datos clínicos son **datos personales sensibles** (Ley 1581 de 2012 y norma
 
 **R7 — Dinero e impuestos.** Valores en `decimal(14,2)` (moneda local, COP 🔎; `saas_mnds` no tiene filas). `valorunitario` en tarifas **incluye IVA**; `base + IVA = total` (50 000 = 42 017 + 7 983 ✅). Los porcentajes se guardan como factor (`0.19`) en `tarifadets.porcentajeiva`/`impuestos.factorporcentaje`, y como porcentaje (`19.00`) en `impuestos.porcentaje`. Redondea siempre a 2 decimales.
 
-**R8 — Datos sensibles y columnas prohibidas.** Nunca uses `SELECT *` sobre tablas clínicas. **No leas ni muestres:** `seg_usuarios.password`, `saas_cuentas.password` (ambas ahora `varchar(400)`), `username`, y los BLOB `medicos.firmae`, `pacdocs.imagenfichero`, `terdocs.imagenfichero`, `gddocds.imagenfichero`, `saas_cias.logoimagenfichero`. Aplica minimización: solo las columnas necesarias, agregados cuando basten, enmascara documento/teléfono/correo en respuestas, y no copies datos de pacientes a otros sistemas o a prompts sin autorización.
+**R8 — Datos sensibles y columnas prohibidas.** Nunca uses `SELECT *` sobre tablas clínicas. **No leas ni muestres:** `seg_usuarios.password`, `saas_cuentas.password` (ambas ahora `varchar(400)`, ambas deben guardar un hash), `username`, y los BLOB `medicos.firmae`, `pacdocs.imagenfichero`, `terdocs.imagenfichero`, `gddocds.imagenfichero`, `saas_cias.logoimagenfichero`. Aplica minimización: solo las columnas necesarias, agregados cuando basten, enmascara documento/teléfono/correo en respuestas, y no copies datos de pacientes a otros sistemas o a prompts sin autorización.
 
 **R9 — Nombres literales.** Usa los identificadores exactamente como están, **incluidos los errores de ortografía y las inconsistencias** (§3.3): `facturaDian`, `factura` (en `citas`: `factura`), `encabezado3`, `seg_usuaroalta_id`, `tarifa_id` (en `tercnts`), `tercnt_id`, `seg_usuario_id`, `factura_id`, `tged_id`… No los «corrijas».
 
@@ -128,7 +128,7 @@ Los datos clínicos son **datos personales sensibles** (Ley 1581 de 2012 y norma
 
 | Módulo | Descripción | Tablas |
 |---|---|---|
-| **D1 · Multi-tenant (SaaS) y seguridad** | Cuentas, compañías (IPS/consultorios), sedes, usuarios y roles. Raíz del aislamiento de datos. | `saas_cuentas`, `saas_cias`, `saas_ciasedes`, `saas_cueusus`, `saas_mnds`, `saas_planes`, `saas_plndets`, `seg_roles`, `seg_usuarios`, `seg_menus`, `seg_menu_permission` |
+| **D1 · Multi-tenant (SaaS) y seguridad** | Cuentas, compañías (IPS/consultorios), sedes, usuarios y roles. Raíz del aislamiento de datos. | `saas_cuentas`, `saas_cias`, `saas_ciasedes`, `saas_cueusus`, `saas_mnds`, `saas_planes`, `saas_plndets`, `seg_roles`, `seg_usuarios`, `seg_usuarios_roles`, `seg_menus`, `seg_menu_permission` |
 | **D2 · Configuración y catálogos generales del sistema** | Parámetros, consecutivos, tablas generales (códigos), impuestos, formas de pago, unidades, festivos, eventos y tablas auxiliares de agenda. | `variables`, `consecutivos`, `tges`, `tgedets`, `unidades`, `idms`, `impuestos`, `fpas`, `festivos`, `pt_eventos`, `time_dimension`, `xxagendas` |
 | **D3 · Geografía y demografía** | Países, departamentos, ciudades (códigos DANE) y ocupaciones. | `paises`, `deptos`, `ciudades`, `ocups` |
 | **D4 · Terceros, contratación y tarifas** | Entidades (EPS, aseguradoras, proveedores, clientes), sus tipos/categorías, contratos, copagos y tarifarios. | `terceros`, `tertipos`, `tercats`, `tercerotipos`, `tercerocats`, `tercnts`, `tercntdets`, `tercops`, `terdocs`, `tereves`, `tarifas`, `tarifadets` |
@@ -314,6 +314,7 @@ erDiagram
 | 94 | [`renrusrs`](#renrusrs) | D12 | — |  | Archivo Rips US Usuarios Pacientes atendidos |
 | 95 | [`seg_menus`](#seg_menus) | D1 | - |  | Catálogo jerárquico de menús del sistema médico |
 | 96 | [`seg_menu_permission`](#seg_menu_permission) | D1 | - |  | Asignación (Muchos a Muchos) de menús por Role |
+| 97 | [`seg_usuarios_roles`](#seg_usuarios_roles) | D1 | - |  | Asignación (Muchos a Muchos) de Roles por Usuario |
 
 *«~Filas origen» solo se muestra cuando el volcado trae menos filas que la estimación del servidor de origen (catálogos truncados). Las estimaciones `~` provienen de las estadísticas del motor y pueden ser inexactas.*
 
@@ -658,7 +659,6 @@ El catálogo ahora incluye también **17** (`file`), **18** (`title level 1`: en
 | 5 | IT | Italiano |
 | 6 | CMN | Chino Mandarín |
 
-
 ---
 
 ## 9. Objetos programables
@@ -877,7 +877,7 @@ activo: 1
 
 #### `seg_roles`
 **Roles de Usuarios del sistema.** Roles de usuario. PK `seg_role_id` (✅ rev. 3: antes `RoleID`); columnas `Label`, `Comment`. Una fila en el volcado (`Admin`).
-- PK: `seg_role_id` · Filas en el volcado: **1** · AUTO_INCREMENT siguiente: 2 · Sin auditoría estándar
+- PK: `seg_role_id` · Filas en el volcado: **2** · AUTO_INCREMENT siguiente: 2 · Sin auditoría estándar
 
 | Columna | Tipo | NN | Defecto | Notas |
 |---|---|:-:|---|---|
@@ -892,13 +892,18 @@ activo: 1
 seg_role_id: 1
 Label: Admin
 Comment: Superusuarios Administradores del Sistema
+---
+# fila 1 de 1 (columnas NULL omitidas)
+seg_role_id: 2
+Label: Medicos
+Comment: Usuarios Médicos Asistenciales
 ```
 
 #### `seg_usuarios`
-**Usuarios del sistema.** Usuarios del sistema. `seg_role_id` → `seg_roles` (✅ rev. 3: antes `RoleID`). `password` es `varchar(400)` y, junto con `username`, usa `utf8mb3`; parece guardar un hash 🔎: **nunca exponer**. `medico_id` enlaza al profesional cuando el usuario es médico; `lenguaje` ↔ `idms.codigo` 🔎. Única por `identificacion` (global, no por compañía). Aún conserva 6 columnas `latin1`.
+**Usuarios del sistema.** Usuarios del sistema. `password` es `varchar(400)` y, junto con `username`, usa `utf8mb3`; parece guardar un hash 🔎: **nunca exponer**. `medico_id` enlaza al profesional cuando el usuario es médico; `lenguaje` ↔ `idms.codigo` 🔎. Única por `identificacion` (global, no por compañía). Aún conserva 6 columnas `latin1`.
 - PK: `seg_usuario_id` · Filas en el volcado: **1** · AUTO_INCREMENT siguiente: 2 · Auditoría ✔ (`created_at`, `updated_at`)
 - **UNIQUE:** `idx_segusuarios_identificacion`(identificacion)
-- **Índices:** `idx_segusuarios_apellidosnombres`(apellidos, nombres); `idx_segusuarios_ciudadid`(ciudad_id); `seg_usuarios_medicos_FK`(medico_id); `seg_usuarios_saas_cias_FK`(saas_cia_id); `seg_usuario_seg_role_id`(seg_role_id)
+- **Índices:** `idx_segusuarios_apellidosnombres`(apellidos, nombres); `idx_segusuarios_ciudadid`(ciudad_id); `seg_usuarios_medicos_FK`(medico_id); `seg_usuarios_saas_cias_FK`(saas_cia_id);
 
 | Columna | Tipo | NN | Defecto | Notas |
 |---|---|:-:|---|---|
@@ -911,8 +916,7 @@ Comment: Superusuarios Administradores del Sistema
 | `ciudad_id` | int |  | NULL | FK→`ciudades.ciudad_id` |
 | `email` | varchar(50) (latin1) |  | NULL |  |
 | `username` | varchar(50) (utf8mb3) |  | NULL |  |
-| `password` | varchar(400) (utf8mb3) |  | NULL | **No exponer** (`varchar(400)`). |
-| `seg_role_id` | int |  | NULL | FK→`seg_roles.seg_role_id`; FK → `seg_roles.seg_role_id`. |
+| `password` | varchar(400) (utf8mb3) |  | NULL | **No exponer** (`varchar(400)`), debe guardar un hash  |
 | `saas_cia_id` | int |  | NULL | FK→`saas_cias.saas_cia_id` |
 | `medico_id` | int |  | NULL | FK→`medicos.medico_id` |
 | `activo` | tinyint |  | 1 |  |
@@ -922,11 +926,19 @@ Comment: Superusuarios Administradores del Sistema
 
 ```yaml
 # fila 1 de 1 (columnas NULL omitidas)
-seg_usuario_id: 1
-identificacion: 55*****
-apellidos: e***
-nombres: e***
+seg_usuario_id: 1 
+identificacion: 7871****
+apellidos: Ber***** Ma*****
+nombres: Fran***** Mi****
+movil: 314506****
+direccion: C 32 N 88 00 B CIUDAD
+ciudad_id: 429 
+email: ADMIN@*******.c**
+username: admi****
+password: *************
+saas_cia_id: 1
 activo: 1
+lenguaje: ES
 ```
 
 ### D2 · Configuración y catálogos generales del sistema
@@ -3483,6 +3495,32 @@ seg_menu_id: 2
 permisoactivo: 0
 ```
 
+#### `seg_usuarios_roles`
+**Asignación (Muchos a Muchos) de Roles por Usuario.** Roles asignados a usuarios del sistema: **nunca exponer**. Fila de ejemplo es de prueba.
+- PK: `seg_usuarios_roles_id` · Filas en el volcado: **1** · AUTO_INCREMENT siguiente: 1 · Auditoría ✔ (`created_at`, `updated_at`)
+- **Índices:** `idx_usuario_role`(seg_usuario_id,seg_role_id); `idx_ur_role`(seg_role_id); `idx_ur_usuario`(seg_usuario_id)
+
+| Columna | Tipo | NN | Defecto | Notas |
+|---|---|:-:|---|---|
+| `seg_usuarios_roles_id` | int | ✔ |  | **PK** AI |
+| `seg_usuario_id` | int |  | NULL | FK→`seg_usuarios.idx_ur_usuario` |
+| `seg_role_id` | int |  | NULL | FK→`seg_roles.idx_ur_role` |
+| `is_active` | int |  | NULL | (1 = Habilitado/Visible, 0 = Deshabilitado (Soft Delete)) |
+| `created_at` | TIMESTAMP |  | current_timestamp() |  |
+| `updated_at` | TIMESTAMP |  | current_timestamp() ON UPDATE current_timestamp() |  |
+
+**Ejemplo de datos** (anonimizado):
+
+```yaml
+# fila 1 de 2 (columnas NULL omitidas)
+seg_usuarios_roles_id: 1
+seg_usuario_id: 1
+seg_role_id: 1
+is_active: 1
+created_at: "2026-11-06 11:14:15"
+updated_at: "2026-11-06 11:14:15"
+```
+
 ---
 
 ## 11. Recetario SQL validado
@@ -3861,3 +3899,7 @@ En la revisión 3 **todas** las columnas con catálogo que tienen datos usan có
 | `tercntdets.tercnt_id` | `tercnts.tercnt_id` | Borrar el padre borra la hija |
 | `tercops.tercnt_id` | `tercnts.tercnt_id` | Borrar el padre borra la hija |
 | `tereves.tercero_id` | `terceros.tercero_id` | Borrar el padre borra la hija |
+| `seg_menu_permission.seg_role_id` | `seg_roles.seg_role_id` | Borrar el padre borra la hija |
+| `seg_menu_permission.seg_menu_id` | `seg_menus.seg_menu_id` | Borrar el padre borra la hija |
+| `seg_usuarios_roles.seg_role_id` | `seg_roles.seg_role_id` | Borrar el padre borra la hija |
+| `seg_usuarios_roles.seg_usuario_id` | `seg_usuarios.seg_usuario_id` | Borrar el padre borra la hija |
