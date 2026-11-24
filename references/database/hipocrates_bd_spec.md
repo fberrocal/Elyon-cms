@@ -128,7 +128,7 @@ Los datos clínicos son **datos personales sensibles** (Ley 1581 de 2012 y norma
 
 | Módulo | Descripción | Tablas |
 |---|---|---|
-| **D1 · Multi-tenant (SaaS) y seguridad** | Cuentas, compañías (IPS/consultorios), sedes, usuarios y roles. Raíz del aislamiento de datos. | `saas_cuentas`, `saas_cias`, `saas_ciasedes`, `saas_cueusus`, `saas_mnds`, `saas_planes`, `saas_plndets`, `seg_roles`, `seg_usuarios` |
+| **D1 · Multi-tenant (SaaS) y seguridad** | Cuentas, compañías (IPS/consultorios), sedes, usuarios y roles. Raíz del aislamiento de datos. | `saas_cuentas`, `saas_cias`, `saas_ciasedes`, `saas_cueusus`, `saas_mnds`, `saas_planes`, `saas_plndets`, `seg_roles`, `seg_usuarios`, `seg_menus`, `seg_menu_permission` |
 | **D2 · Configuración y catálogos generales del sistema** | Parámetros, consecutivos, tablas generales (códigos), impuestos, formas de pago, unidades, festivos, eventos y tablas auxiliares de agenda. | `variables`, `consecutivos`, `tges`, `tgedets`, `unidades`, `idms`, `impuestos`, `fpas`, `festivos`, `pt_eventos`, `time_dimension`, `xxagendas` |
 | **D3 · Geografía y demografía** | Países, departamentos, ciudades (códigos DANE) y ocupaciones. | `paises`, `deptos`, `ciudades`, `ocups` |
 | **D4 · Terceros, contratación y tarifas** | Entidades (EPS, aseguradoras, proveedores, clientes), sus tipos/categorías, contratos, copagos y tarifarios. | `terceros`, `tertipos`, `tercats`, `tercerotipos`, `tercerocats`, `tercnts`, `tercntdets`, `tercops`, `terdocs`, `tereves`, `tarifas`, `tarifadets` |
@@ -312,6 +312,8 @@ erDiagram
 | 92 | [`renrafs`](#renrafs) | D12 | — |  | Archvo AF Facturas Rips |
 | 93 | [`renrans`](#renrans) | D12 | — |  | Archivo AN Recién Nacidos |
 | 94 | [`renrusrs`](#renrusrs) | D12 | — |  | Archivo Rips US Usuarios Pacientes atendidos |
+| 95 | [`seg_menus`](#seg_menus) | D1 | - |  | Catálogo jerárquico de menús del sistema médico |
+| 96 | [`seg_menu_permission`](#seg_menu_permission) | D1 | - |  | Asignación (Muchos a Muchos) de menús por Role |
 
 *«~Filas origen» solo se muestra cuando el volcado trae menos filas que la estimación del servidor de origen (catálogos truncados). Las estimaciones `~` provienen de las estadísticas del motor y pueden ser inexactas.*
 
@@ -3411,6 +3413,75 @@ seg_usuario_id: 1
 | `depto` | varchar(2) |  | NULL |  |
 | `municipio` | varchar(3) |  | NULL |  |
 | `zona` | varchar(1) |  | NULL | Catálogo `tipozona` (R/U) 🔎. |
+
+#### `seg_menus`
+**Catálogo jerárquico de menús del sistema médico.** Menús del sistema (Construcción de menús dinámicos): **nunca exponer, usada para dibujar el menú de usuarios**. Fila de ejemplo es de prueba.
+- PK: `seg_menu_id` · Filas en el volcado: **2** · AUTO_INCREMENT siguiente: 1 · Auditoría ✔ (`created_at`, `updated_at`)
+- **Índices:** `idx_parent_id`(parent_id); `idx_sort_order`(sort_order)
+
+| Columna | Tipo | NN | Defecto | Notas |
+|---|---|:-:|---|---|
+| `seg_menu_id` | int | ✔ |  | **PK** AI |
+| `parent_id` | int |  | NULL | FK→`seg_menus.fk_menu_parent` |
+| `label` | varchar(150) |  | NULL |  |
+| `icon` | varchar(100) |  | NULL |  |
+| `route` | varchar(255) |  | NULL |  |
+| `sort_order` | int |  | NULL |  |
+| `is_active` | int |  | NULL | (1 = Habilitado/Visible, 0 = Deshabilitado (Soft Delete)) |
+| `created_at` | TIMESTAMP |  | current_timestamp() |  |
+| `updated_at` | TIMESTAMP |  | current_timestamp() ON UPDATE current_timestamp() |  |
+
+**Ejemplo de datos** (anonimizado):
+
+```yaml
+# fila 1 de 2 (columnas NULL omitidas)
+seg_menu_id: 1
+label: "FARMACIA"
+icon: "fa-user-md"
+route: "/pacientes/buscar"
+sort_order: 1
+is_active: 1
+created_at: "2026-11-06 11:14:15"
+updated_at: "2026-11-06 11:14:15"
+```
+```yaml
+# fila 2 de 2 (columnas NULL omitidas)
+seg_menu_id: 2
+label: "Pedidos de Farmacia"
+parent_id: 1
+icon: "fa-pill-md"
+route: "/farmacia/pedidos"
+sort_order: 2
+is_active: 1
+created_at: "2026-11-06 11:14:15"
+updated_at: "2026-11-06 11:14:15"
+```
+
+#### `seg_menu_permission`
+**Asignación (Muchos a Muchos) de permisos de menús por Role.** Permisos de acceso a Menús del sistema para diferentes roles: **nunca exponer, usada para dibujar el menú de usuarios**. Fila de ejemplo es de prueba.
+- - PK: `seg_role_id`, `seg_menu_id`·  Filas en el volcado: **2**·
+- **Índices:** `fk_rm_menu`(seg_menu_id).
+
+| Columna | Tipo | NN | Defecto | Notas |
+|---|---|:-:|---|---|
+| `seg_role_id` | int |  | NULL | FK→`seg_menus.fk_rm_role` |
+| `seg_menu_id` | int |  | NULL | FK→`seg_menus.fk_rm_menu` |
+| `permisoactivo` | int |  | 0 | (1 - Menú permitido para el Role; 0 - Menú NO permitido para el Role) |
+
+**Ejemplo de datos** (anonimizado):
+
+```yaml
+# fila 1 de 2 (columnas NULL omitidas)
+seg_role_id: 1
+seg_menu_id: 1
+permisoactivo: 0
+```
+```yaml
+# fila 2 de 2 (columnas NULL omitidas)
+seg_role_id: 1
+seg_menu_id: 2
+permisoactivo: 0
+```
 
 ---
 
