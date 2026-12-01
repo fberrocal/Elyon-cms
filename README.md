@@ -37,7 +37,7 @@ El sistema de información es un único proyecto, con frontend y backend separad
 ### Repositorio en Github
 
 ```
-    https://gitlab.com/berrocalmf/elyon-cms.git
+    https://github.com/fberrocal/Elyon-cms.git
 ```
 
 ## Estructura de Directorios y Archivos del proyecto
