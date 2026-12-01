@@ -8,22 +8,14 @@ Crear una Aplicación de atención médica y de Optometría llamada `Elyon-cms`,
 
 El proyecto ya está creado con una estructura base inicial, pero sin estilos ni funcionalidades y con algunos archivos de ejemplo. El objetivo es implementar el diseño y las funcionalidades requeridas de una App para atención médica moderna, premium y minimalista, siguiendo exactamente los diseños presentados en las referencias que serán proporcionadas y que se encuentran en la carpeta "/references/resources" dentro del proyecto.
 
-## Arquitectura general de la aplicación
+## Arquitectura general del Sistema de Información
 
-### Parte pública:
+En el Sistema de Información los usuarios podrán acceder a través de una `Url específica` y pública de acceso o `Login del Sistema`, autenticarse e ingresar al dashboard del sistema de Información Médica y de Optometría.  El resto de `Urls` del sistema deben ser privadas.
 
-Se tiene una `Web Pública`.  Esta será accedida por el público en general y tendrá su propia `URL` o ruta de acceso **público**. Esta `Web Pública` de Información Médica y de Optometría incluirá las secciones: Homepage, Sobre Nosotros, Servicios Ofrecidos, Especialidades Ofrecidas, Casos de éxito y Reseñas de nuestros pacientes, Formulario de Contacto, Navegación entre secciones, Optimización SEO básica.
+El sistema de información es un único proyecto, con frontend y backend separados internamente. así:
 
-Los archivos de la `Web pública`, se encuentran en el directorio `/public`.  Cualquier referencia o ajuste se realizará sobre estos.
-
-Como **referencia** existe el archivo spec de la Página Web Pública, esta se puede consultar en `/references/publicpage-spec.md`.  Sólo consúltlo cuando se esté trabajando con la `Web Pública` y sea necesario.
-
-### Parte privada (Sistema de Información)
-
-Vamos a tener la Parte Privada, es decir, el Sistema de Información como tal.  En ésta los usuarios del sistema podrán acceder a través de una `Url específica` o `Ruta Privada` de acceso al sistema, autenticarse e ingresar al dashboard del sistema de información médica y de Optometría.  Esta Parte Privada estará dividida así:
-
-- Frontend: Login, dashboard y demás vistas y funcionalidades del sistema de información para usuarios registrados.
-- Backend: Login de usuario, seguridad y autenticación con `Tokens`, lógica de negocios, acceso a la Base De Datos y demás procesos.
+- Frontend: Carpeta `/public`.  Incluye Login, Dashboards y demás vistas y funcionalidades del sistema de información para usuarios registrados.
+- Backend: Carpeta `/src`.  Incluye Login de usuario, seguridad y autenticación con `Tokens Auth`, Lógica de negocios, Acceso a la Base De Datos y demás procesos.
 
 ## Stack tecnológico
 
@@ -43,6 +35,10 @@ Vamos a tener la Parte Privada, es decir, el Sistema de Información como tal.  
 - Analiza la utilización de `JQuery`, si esta librería ayuda a crear un proyecto más eficiente y si es conveniente utilizarla.
 
 ### Repositorio en Github
+
+```
+    https://gitlab.com/berrocalmf/elyon-cms.git
+```
 
 ## Estructura de Directorios y Archivos del proyecto
 

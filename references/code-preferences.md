@@ -27,3 +27,7 @@
 - Utiliza `const` siempre que sea posible.
 - Utiliza `let` cuando sea necesario.
 - Prioriza `functions` y `arrows functions`.
+
+## Preferencias de código específicas de PHP
+
+- Usa las funciones nativas `password_hash()` y `password_verify()`, con `Argon2id` como algoritmo preferido, para guardar y verificar los campos password en `seg_usuarios.password` y `saas_cuentas.password`.

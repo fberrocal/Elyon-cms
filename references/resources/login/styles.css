@@ -1,0 +1,403 @@
+/* CSS Reset & Variables */
+:root {
+    font-size: 10px; /* 1rem = 10px */
+    --color-primary: #0284c7;
+    --color-primary-hover: #0369a1;
+    --color-primary-glow: rgba(2, 132, 199, 0.35);
+    --color-accent: #06b6d4;
+    --color-bg-dark: #070d19;
+    --color-bg-surface: #0f172a;
+    --color-surface-card: #ffffff;
+    --color-text-main: #0f172a;
+    --color-text-muted: #64748b;
+    --color-text-light: #f8fafc;
+    --color-border: #e2e8f0;
+    --color-border-focus: #0284c7;
+    --color-node-center: #0284c7;
+    --color-node-satellite: #0e294b;
+    --color-node-border: #38bdf8;
+    --radius-sm: 0.6rem;
+    --radius-md: 1.2rem;
+    --radius-lg: 2rem;
+    --shadow-card: 0 2rem 4rem -1rem rgba(0, 0, 0, 0.15), 0 0.4rem 1.6rem rgba(0, 0, 0, 0.05);
+    --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-family);
+    font-size: 1.5rem;
+    line-height: 1.5;
+    background-color: var(--color-bg-dark);
+    color: var(--color-text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Layout BEM */
+.login-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* Panel Izquierdo: Visual & Grafo */
+.login-layout__visual {
+    flex: 1.2;
+    background: radial-gradient(circle at 50% 50%, #0d213f 0%, #070d19 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 4rem;
+}
+
+.visual-brand {
+    position: absolute;
+    top: 3.5rem;
+    left: 4rem;
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    text-decoration: none;
+}
+
+.visual-brand__icon {
+    width: 3.8rem;
+    height: 3.8rem;
+    background: linear-gradient(135deg, var(--color-accent), var(--color-primary));
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 2rem;
+    box-shadow: 0 0.4rem 1.2rem var(--color-primary-glow);
+}
+
+.visual-brand__text {
+    color: var(--color-text-light);
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -0.05rem;
+}
+
+.visual-brand__tag {
+    font-size: 1.1rem;
+    color: var(--color-accent);
+    background: rgba(6, 182, 212, 0.15);
+    padding: 0.2rem 0.8rem;
+    border-radius: 2rem;
+    border: 0.1rem solid rgba(6, 182, 212, 0.3);
+    font-weight: 500;
+}
+
+/* Grafo Animado */
+.graph-container {
+    position: relative;
+    width: 52rem;
+    height: 52rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.graph-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.graph-link {
+    stroke: rgba(56, 189, 248, 0.35);
+    stroke-width: 1.5;
+    stroke-dasharray: 4, 4;
+    animation: pulse-line 3s infinite linear;
+}
+
+@keyframes pulse-line {
+    to {
+    stroke-dashoffset: -16;
+    }
+}
+
+.graph-node {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: 50%;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: default;
+}
+
+.graph-node:hover {
+    transform: scale(1.08);
+    z-index: 10;
+}
+
+.graph-node--center {
+    width: 15rem;
+    height: 15rem;
+    background: radial-gradient(circle at 35% 35%, #0284c7, #034f7c);
+    color: #fff;
+    box-shadow: 0 0 3.5rem rgba(2, 132, 199, 0.6);
+    border: 0.2rem solid rgba(255, 255, 255, 0.3);
+    animation: float-center 4s ease-in-out infinite alternate;
+}
+
+@keyframes float-center {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-0.8rem); }
+}
+
+.graph-node--center h3 {
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.graph-node--center p {
+    font-size: 1.1rem;
+    opacity: 0.85;
+    margin-top: 0.2rem;
+}
+
+.graph-node--satellite {
+    padding: 1rem 1.6rem;
+    border-radius: 3rem;
+    background: rgba(14, 41, 75, 0.85);
+    backdrop-filter: blur(0.8rem);
+    border: 0.15rem solid var(--color-node-border);
+    color: #e2e8f0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.3);
+    animation: float-satellite 5s ease-in-out infinite alternate;
+}
+
+/* Posicionamiento satélites en círculo */
+.node-1 { top: 3rem; left: 40%; transform: translateX(-50%); animation-delay: 0.2s; }
+.node-2 { top: 9rem; right: 2rem; animation-delay: 0.8s; }
+.node-3 { top: 22rem; right: -1rem; animation-delay: 1.4s; }
+.node-4 { bottom: 10rem; right: 2rem; animation-delay: 2.0s; }
+.node-5 { bottom: 2rem; left: 40%; transform: translateX(-50%); animation-delay: 2.6s; }
+.node-6 { bottom: 10rem; left: 2rem; animation-delay: 3.2s; }
+.node-7 { top: 22rem; left: -2rem; animation-delay: 3.8s; }
+.node-8 { top: 9rem; left: 2rem; animation-delay: 4.4s; }
+
+@keyframes float-satellite {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-1rem); }
+}
+
+/* Panel Derecho: Formulario Login */
+.login-layout__form-panel {
+    flex: 1;
+    background-color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 3rem;
+    position: relative;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 44rem;
+    background-color: var(--color-surface-card);
+    padding: 4.5rem 3.8rem;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    border: 0.1rem solid var(--color-border);
+}
+
+.login-card__header {
+    margin-bottom: 3.2rem;
+}
+
+.login-card__title {
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+    letter-spacing: -0.05rem;
+}
+
+.login-card__subtitle {
+    font-size: 1.4rem;
+    color: var(--color-text-muted);
+    margin-top: 0.6rem;
+}
+
+.company-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 1.6rem;
+    padding: 0.6rem 1.2rem;
+    background-color: #f0fdf4;
+    border: 0.1rem solid #bbf7d0;
+    border-radius: var(--radius-sm);
+    color: #166534;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.company-badge__dot {
+    width: 0.8rem;
+    height: 0.8rem;
+    background-color: #22c55e;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Formulario BEM */
+.form-group {
+    margin-bottom: 2.2rem;
+}
+
+.form-group__label {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.8rem;
+}
+
+.form-group__input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.form-group__input {
+    width: 100%;
+    padding: 1.3rem 1.6rem;
+    font-size: 1.5rem;
+    border: 0.15rem solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: #fff;
+    color: var(--color-text-main);
+    transition: all 0.25s ease;
+    font-family: inherit;
+}
+
+.form-group__input:focus {
+    outline: none;
+    border-color: var(--color-border-focus);
+    box-shadow: 0 0 0 0.4rem rgba(2, 132, 199, 0.15);
+}
+
+.form-group__helper {
+    font-size: 1.15rem;
+    color: var(--color-text-muted);
+    margin-top: 0.5rem;
+}
+
+.form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2.8rem;
+    font-size: 1.3rem;
+}
+
+.form-options__remember {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    cursor: pointer;
+    color: var(--color-text-muted);
+}
+
+.form-options__remember input[type="checkbox"] {
+    width: 1.6rem;
+    height: 1.6rem;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+.form-options__forgot {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.form-options__forgot:hover {
+    text-decoration: underline;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 1.4rem;
+    font-size: 1.6rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.btn--primary {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    color: #fff;
+    box-shadow: 0 0.8rem 2rem rgba(2, 132, 199, 0.35);
+}
+
+.btn--primary:hover {
+    background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+    transform: translateY(-0.15rem);
+    box-shadow: 0 1rem 2.4rem rgba(2, 132, 199, 0.45);
+}
+
+.btn--primary:active {
+    transform: translateY(0);
+}
+
+.login-card__footer {
+    margin-top: 3.2rem;
+    padding-top: 2rem;
+    border-top: 0.1rem solid var(--color-border);
+    text-align: center;
+    font-size: 1.25rem;
+    color: var(--color-text-muted);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .login-layout {
+    flex-direction: column;
+    }
+    .login-layout__visual {
+    min-height: 48rem;
+    padding: 3rem 1.5rem;
+    }
+    .graph-container {
+    width: 38rem;
+    height: 38rem;
+    }
+    .graph-node--center {
+    width: 12rem;
+    height: 12rem;
+    }
+}

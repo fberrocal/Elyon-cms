@@ -32,9 +32,9 @@
 
 ## 1. Qué es esta base de datos
 
-`hipocrates` soporta una aplicación **multi-compañía (SaaS)** para prestadores de servicios de salud (en los datos: optometría/consulta externa). Cubre:
+`hipocrates` soporta una aplicación para prestadores de servicios de salud (en los datos: optometría/consulta externa). Cubre:
 
-- **Administración SaaS:** cuentas → compañías → sedes → usuarios/roles.
+- **Administración y Seguridad:** compañías → sedes → usuarios/roles.
 - **Pacientes y terceros:** pacientes, acompañantes, EPS/aseguradoras/proveedores, contratos y tarifarios.
 - **Agenda y citas:** modelo de agenda por médico (JSON), festivos, citas.
 - **Historia clínica (HC) dinámica:** las plantillas definen los campos en **JSON**; al crear un registro de HC un trigger **materializa** esos campos en filas (`hcpds`). Incluye antecedentes, signos vitales, diagnósticos **CIE-10**, órdenes médicas e incapacidades.
@@ -47,7 +47,7 @@ Los datos clínicos son **datos personales sensibles** (Ley 1581 de 2012 y norma
 
 ## 2. Reglas operativas obligatorias para la IA
 
-**R1 — Aislamiento multi-compañía.** 39 tablas tienen `saas_cia_id` (la compañía/tenant). **Toda** consulta o escritura sobre ellas debe filtrar por `saas_cia_id = :cia`. Las tablas hijas sin esa columna (p. ej. `hcpds`, `facturads`, `tercntdets`) se aíslan **a través de su padre** (haz `JOIN` al padre y filtra allí). Donde exista `saas_ciasede_id`, filtra también por sede si el usuario está acotado a una. Los catálogos **globales** (sin tenant): `paises`, `deptos`, `ciudades`, `mdxs`, `tgedets`/`tges`, `unidades`, `idms`, `impuestos`, `vsvitales`, `tertipos`, `tercats`, `saas_mnds`, `saas_planes`, `seg_roles`, `rencrs`. `variables` **sí** tiene `saas_cia_id` y es única por (`saas_cia_id`,`codvariable`); desde la revisión 3 los triggers de pacientes también la leen filtrando por compañía ✅.
+**R1 — Aislamiento por compañía.** 39 tablas tienen `saas_cia_id` (la compañía/tenant). **Toda** consulta o escritura sobre ellas debe filtrar por `saas_cia_id = :cia`. Las tablas hijas sin esa columna (p. ej. `hcpds`, `facturads`, `tercntdets`) se aíslan **a través de su padre** (haz `JOIN` al padre y filtra allí). Donde exista `saas_ciasede_id`, filtra también por sede si el usuario está acotado a una. Los catálogos **globales** (sin tenant): `paises`, `deptos`, `ciudades`, `mdxs`, `tgedets`/`tges`, `unidades`, `idms`, `impuestos`, `vsvitales`, `tertipos`, `tercats`, `seg_roles`, `rencrs`. `variables` **sí** tiene `saas_cia_id` y es única por (`saas_cia_id`,`codvariable`); desde la revisión 3 los triggers de pacientes también la leen filtrando por compañía ✅.
 
 **R2 — Solo lectura por defecto.** Ejecuta `SELECT` salvo instrucción explícita. Para `INSERT/UPDATE/DELETE`: muestra la sentencia, explica los efectos (triggers, cascadas), pide confirmación y usa una **transacción**. **Nunca** `DROP`, `TRUNCATE`, `ALTER` ni borrados masivos sin orden expresa y copia de seguridad.
 
@@ -65,9 +65,9 @@ Los datos clínicos son **datos personales sensibles** (Ley 1581 de 2012 y norma
 
 **R6 — Zonas horarias.** `created_at`/`updated_at` los pone el servidor en **UTC**; los `datetime` que llena la aplicación (`fecha`, `fechacita`, `fechaultimavis`, `fechaapertura`…) están en **hora local de Colombia (UTC−5)** ✅ observado: los pares difieren exactamente 5 h (ej. `fechaultimavis 2020-12-15 19:06:57` vs `created_at 2020-12-16 00:06:57`). No mezcles ambas sin convertir.
 
-**R7 — Dinero e impuestos.** Valores en `decimal(14,2)` (moneda local, COP 🔎; `saas_mnds` no tiene filas). `valorunitario` en tarifas **incluye IVA**; `base + IVA = total` (50 000 = 42 017 + 7 983 ✅). Los porcentajes se guardan como factor (`0.19`) en `tarifadets.porcentajeiva`/`impuestos.factorporcentaje`, y como porcentaje (`19.00`) en `impuestos.porcentaje`. Redondea siempre a 2 decimales.
+**R7 — Dinero e impuestos.** Valores en `decimal(14,2)` (moneda local, COP 🔎). `valorunitario` en tarifas **incluye IVA**; `base + IVA = total` (50 000 = 42 017 + 7 983 ✅). Los porcentajes se guardan como factor (`0.19`) en `tarifadets.porcentajeiva`/`impuestos.factorporcentaje`, y como porcentaje (`19.00`) en `impuestos.porcentaje`. Redondea siempre a 2 decimales.
 
-**R8 — Datos sensibles y columnas prohibidas.** Nunca uses `SELECT *` sobre tablas clínicas. **No leas ni muestres:** `seg_usuarios.password`, `saas_cuentas.password` (ambas ahora `varchar(400)`, ambas deben guardar un hash), `username`, y los BLOB `medicos.firmae`, `pacdocs.imagenfichero`, `terdocs.imagenfichero`, `gddocds.imagenfichero`, `saas_cias.logoimagenfichero`. Aplica minimización: solo las columnas necesarias, agregados cuando basten, enmascara documento/teléfono/correo en respuestas, y no copies datos de pacientes a otros sistemas o a prompts sin autorización.
+**R8 — Datos sensibles y columnas prohibidas.** Nunca uses `SELECT *` sobre tablas clínicas. **No leas ni muestres:** `seg_usuarios.password` (ahora `varchar(400)`, deben guardar un hash), `username`, y los BLOB `medicos.firmae`, `pacdocs.imagenfichero`, `terdocs.imagenfichero`, `gddocds.imagenfichero`, `saas_cias.logoimagenfichero`. Aplica minimización: solo las columnas necesarias, agregados cuando basten, enmascara documento/teléfono/correo en respuestas, y no copies datos de pacientes a otros sistemas o a prompts sin autorización.
 
 **R9 — Nombres literales.** Usa los identificadores exactamente como están, **incluidos los errores de ortografía y las inconsistencias** (§3.3): `facturaDian`, `factura` (en `citas`: `factura`), `encabezado3`, `seg_usuaroalta_id`, `tarifa_id` (en `tercnts`), `tercnt_id`, `seg_usuario_id`, `factura_id`, `tged_id`… No los «corrijas».
 
@@ -128,7 +128,7 @@ Los datos clínicos son **datos personales sensibles** (Ley 1581 de 2012 y norma
 
 | Módulo | Descripción | Tablas |
 |---|---|---|
-| **D1 · Multi-tenant (SaaS) y seguridad** | Cuentas, compañías (IPS/consultorios), sedes, usuarios y roles. Raíz del aislamiento de datos. | `saas_cuentas`, `saas_cias`, `saas_ciasedes`, `saas_cueusus`, `saas_mnds`, `saas_planes`, `saas_plndets`, `seg_roles`, `seg_usuarios`, `seg_usuarios_roles`, `seg_menus`, `seg_menu_permission` |
+| **D1 · Compañía y seguridad** | Cuentas, compañías (IPS/consultorios), sedes, usuarios y roles. Raíz del aislamiento de datos. | `saas_cias`, `saas_ciasedes`, `seg_roles`, `seg_usuarios`, `seg_usuarios_roles`, `seg_menus`, `seg_menu_permission` |
 | **D2 · Configuración y catálogos generales del sistema** | Parámetros, consecutivos, tablas generales (códigos), impuestos, formas de pago, unidades, festivos, eventos y tablas auxiliares de agenda. | `variables`, `consecutivos`, `tges`, `tgedets`, `unidades`, `idms`, `impuestos`, `fpas`, `festivos`, `pt_eventos`, `time_dimension`, `xxagendas` |
 | **D3 · Geografía y demografía** | Países, departamentos, ciudades (códigos DANE) y ocupaciones. | `paises`, `deptos`, `ciudades`, `ocups` |
 | **D4 · Terceros, contratación y tarifas** | Entidades (EPS, aseguradoras, proveedores, clientes), sus tipos/categorías, contratos, copagos y tarifarios. | `terceros`, `tertipos`, `tercats`, `tercerotipos`, `tercerocats`, `tercnts`, `tercntdets`, `tercops`, `terdocs`, `tereves`, `tarifas`, `tarifadets` |
@@ -146,7 +146,6 @@ Solo relaciones con FK declarada ✅ (las demás están en §10).
 
 ```mermaid
 erDiagram
-  saas_cuentas ||--o{ saas_cias : "tiene"
   saas_cias ||--o{ saas_ciasedes : "tiene"
   saas_cias ||--o{ pacientes : "tenant"
   saas_cias ||--o{ medicos : "tenant"
@@ -218,103 +217,99 @@ erDiagram
 
 | # | Tabla | Módulo | Filas volcado | ~Filas origen | Descripción |
 |--:|---|---|--:|--:|---|
-| 1 | [`saas_cuentas`](#saas_cuentas) | D1 | 1 |  | Cuentas de empresas usuarias del sistema |
+
 | 2 | [`saas_cias`](#saas_cias) | D1 | 1 |  | Información de las Compañías usuarias |
 | 3 | [`saas_ciasedes`](#saas_ciasedes) | D1 | 1 |  | Información de Sedes por Compañía |
-| 4 | [`saas_cueusus`](#saas_cueusus) | D1 | — |  | Usuarios x compañía |
-| 5 | [`saas_mnds`](#saas_mnds) | D1 | — |  | Monedas |
-| 6 | [`saas_planes`](#saas_planes) | D1 | — |  | Planes encabezado |
-| 7 | [`saas_plndets`](#saas_plndets) | D1 | — |  | Detalle de planes |
-| 8 | [`seg_roles`](#seg_roles) | D1 | 1 |  | Roles de Usuarios del sistema |
-| 9 | [`seg_usuarios`](#seg_usuarios) | D1 | 1 |  | Usuarios del sistema |
-| 10 | [`variables`](#variables) | D2 | 11 |  | Variables del Sistema |
-| 11 | [`consecutivos`](#consecutivos) | D2 | 2 |  | Consecutivos del sistema |
-| 12 | [`tges`](#tges) | D2 | 15 |  | Valores generales (Tabla general) |
-| 13 | [`tgedets`](#tgedets) | D2 | 218 |  | Campos de tabla general |
-| 14 | [`unidades`](#unidades) | D2 | 21 | ~22 | Unidades de medida |
-| 15 | [`idms`](#idms) | D2 | 6 |  | Catálogo de idiomas |
-| 16 | [`impuestos`](#impuestos) | D2 | 5 |  | Catálogo y configuración de Impuestos en el Sistema |
-| 17 | [`fpas`](#fpas) | D2 | 5 |  | Formas de Pago |
-| 18 | [`festivos`](#festivos) | D2 | 1 |  | Festivos |
-| 19 | [`pt_eventos`](#pt_eventos) | D2 | — |  | Secuencia de Eventos en un contexto |
-| 20 | [`time_dimension`](#time_dimension) | D2 | — |  | Tabla del sistema dimensiones de fecha y tiempo |
-| 21 | [`xxagendas`](#xxagendas) | D2 | — |  | tabla auxiliar de agendas |
-| 22 | [`paises`](#paises) | D3 | 240 |  | Catálogo de Países |
-| 23 | [`deptos`](#deptos) | D3 | 33 |  | Departamentos |
-| 24 | [`ciudades`](#ciudades) | D3 | 1122 |  | Ciudades |
-| 25 | [`ocups`](#ocups) | D3 | 107 |  | Catálogo de Ocupaciones |
-| 26 | [`terceros`](#terceros) | D4 | 18 |  | Terceros |
-| 27 | [`tertipos`](#tertipos) | D4 | 11 |  | Tipos de Tercero |
-| 28 | [`tercats`](#tercats) | D4 | 17 |  | Categorías del tercero |
-| 29 | [`tercerotipos`](#tercerotipos) | D4 | 18 |  | Yo como tercero soy de este tipo de tercero |
-| 30 | [`tercerocats`](#tercerocats) | D4 | 18 |  | Categorias de un tercero |
-| 31 | [`tercnts`](#tercnts) | D4 | 1 |  | Contratos con terceros |
-| 32 | [`tercntdets`](#tercntdets) | D4 | 2 |  | Detalles del contrato |
-| 33 | [`tercops`](#tercops) | D4 | — |  | Copagos y moderadoras contratados |
-| 34 | [`terdocs`](#terdocs) | D4 | — |  | Documentos adjuntos del Tecero |
-| 35 | [`tereves`](#tereves) | D4 | — |  | Eventos generados por el tercero |
-| 36 | [`tarifas`](#tarifas) | D4 | 2 |  | Tarifas |
-| 37 | [`tarifadets`](#tarifadets) | D4 | 4 |  | Valores de servicio por tarifa |
-| 38 | [`pacientes`](#pacientes) | D5 | 3 |  | Catálogo de Pacientes |
-| 39 | [`acomps`](#acomps) | D5 | 1 |  | Acompañantes |
-| 40 | [`pacdocs`](#pacdocs) | D5 | — |  | Documentos adjuntos del paciente |
-| 41 | [`paceves`](#paceves) | D5 | — |  | Eventos del paciente |
-| 42 | [`pacsvs`](#pacsvs) | D5 | — |  | Signos vitales del paciente |
-| 43 | [`vsvitales`](#vsvitales) | D5 | 14 |  | Variables de sgno vital |
-| 44 | [`medicos`](#medicos) | D6 | 3 |  | Catálogo de Médicos |
-| 45 | [`mesps`](#mesps) | D6 | 75 |  | Especialidades médicas |
-| 46 | [`medsers`](#medsers) | D6 | — |  | Servicios asignados al médico |
-| 47 | [`medmdxs`](#medmdxs) | D6 | — |  | Diagnósticos asignados al médico |
-| 48 | [`medages`](#medages) | D6 | 1 |  | Modelo de agenda médica |
-| 49 | [`servicios`](#servicios) | D7 | 2 |  | Catálogo de Servicios |
-| 50 | [`sernotas`](#sernotas) | D7 | — |  | Notas de servicios |
-| 51 | [`omtipos`](#omtipos) | D7 | 10 |  | Tipo de Orden Médica |
-| 52 | [`tomprovs`](#tomprovs) | D7 | — |  | Proveedores configurados para un tipo de orden |
-| 53 | [`mdxs`](#mdxs) | D7 | 12417 |  | Diagnósticos |
-| 54 | [`gdxs`](#gdxs) | D7 | 1 |  | Grupos de Dx |
-| 55 | [`gdxdets`](#gdxdets) | D7 | 4 |  | Diagnósticos agrupados |
-| 56 | [`citas`](#citas) | D8 | 1 |  | Citas |
-| 57 | [`mtcs`](#mtcs) | D8 | 5 |  | Tipos de cita |
-| 58 | [`plantillas`](#plantillas) | D9 | 2 |  | Plantillas de historia clínica |
-| 59 | [`plantillasers`](#plantillasers) | D9 | — |  | Servicios asociados a plantilla |
-| 60 | [`historias`](#historias) | D9 | 1 |  | Historias Clínicas |
-| 61 | [`hcps`](#hcps) | D9 | 1 |  | Registros de Historia Clínica |
-| 62 | [`hcpds`](#hcpds) | D9 | 72 |  | Campos de Historia Clínica |
-| 63 | [`hcpdls`](#hcpdls) | D9 | 2 |  | Valores de lista de Historia Clínica |
-| 64 | [`antecedentes`](#antecedentes) | D9 | 1 |  | Encabezado, información general de antecedentes |
-| 65 | [`antcampos`](#antcampos) | D9 | 15 |  | Campos de Antecedentes |
-| 66 | [`antvalorlistas`](#antvalorlistas) | D9 | 18 |  | Campos de Antecedentes |
-| 67 | [`omes`](#omes) | D9 | — |  | Ordenes médicas |
-| 68 | [`omeds`](#omeds) | D9 | — |  | Detalle de orden médica |
-| 69 | [`incs`](#incs) | D9 | — |  | Incapacidades |
-| 70 | [`gddocs`](#gddocs) | D9 | — |  | Gestión documental |
-| 71 | [`gddocds`](#gddocds) | D9 | — |  | Detalle Gestión Documental |
-| 72 | [`atds`](#atds) | D10 | — |  | Atención de pacientes |
-| 73 | [`atdsdets`](#atdsdets) | D10 | — |  | Detalles de atención de pacientes (Items para facturar) |
-| 74 | [`cfas`](#cfas) | D10 | — |  | Conceptos de facturación |
-| 75 | [`facturas`](#facturas) | D10 | — |  | Facturas |
-| 76 | [`facturads`](#facturads) | D10 | — |  | Detalles de factura |
-| 77 | [`facanuls`](#facanuls) | D10 | — |  | Facturas anuladas |
-| 78 | [`dianresols`](#dianresols) | D10 | — |  | Consecutivos resoluciones Dian |
-| 79 | [`cajas`](#cajas) | D11 | — |  | Cajas |
-| 80 | [`cajeros`](#cajeros) | D11 | — |  | Cajeros |
-| 81 | [`cajaaps`](#cajaaps) | D11 | — |  | Aperturas de caja |
-| 82 | [`cajaccs`](#cajaccs) | D11 | — |  | Conceptos de Caja |
-| 83 | [`cajarcs`](#cajarcs) | D11 | — |  | Recibo de caja |
-| 84 | [`cajarcds`](#cajarcds) | D11 | — |  | Detalles de Recibo de Caja |
-| 85 | [`transacciones`](#transacciones) | D11 | — |  | Transacciones para recibos de caja |
-| 86 | [`transacciondets`](#transacciondets) | D11 | — |  | Detalles de Transacciones |
-| 87 | [`rencrs`](#rencrs) | D12 | — |  | Conceptos para RIPS |
-| 88 | [`rens`](#rens) | D12 | — |  | Envío de Rips por Tercero |
-| 89 | [`rends`](#rends) | D12 | — |  | Detalle de envíos |
-| 90 | [`renrs`](#renrs) | D12 | — |  | Información archivos Rips detalles |
-| 91 | [`renrads`](#renrads) | D12 | — |  | Archivo AD Resumen de archivos Rips |
-| 92 | [`renrafs`](#renrafs) | D12 | — |  | Archvo AF Facturas Rips |
-| 93 | [`renrans`](#renrans) | D12 | — |  | Archivo AN Recién Nacidos |
-| 94 | [`renrusrs`](#renrusrs) | D12 | — |  | Archivo Rips US Usuarios Pacientes atendidos |
-| 95 | [`seg_menus`](#seg_menus) | D1 | - |  | Catálogo jerárquico de menús del sistema médico |
-| 96 | [`seg_menu_permission`](#seg_menu_permission) | D1 | - |  | Asignación (Muchos a Muchos) de menús por Role |
-| 97 | [`seg_usuarios_roles`](#seg_usuarios_roles) | D1 | - |  | Asignación (Muchos a Muchos) de Roles por Usuario |
+| 7 | [`seg_roles`](#seg_roles) | D1 | 1 |  | Roles de Usuarios del sistema |
+| 8 | [`seg_usuarios`](#seg_usuarios) | D1 | 1 |  | Usuarios del sistema |
+| 9 | [`variables`](#variables) | D2 | 11 |  | Variables del Sistema |
+| 10 | [`consecutivos`](#consecutivos) | D2 | 2 |  | Consecutivos del sistema |
+| 11 | [`tges`](#tges) | D2 | 15 |  | Valores generales (Tabla general) |
+| 12 | [`tgedets`](#tgedets) | D2 | 218 |  | Campos de tabla general |
+| 13 | [`unidades`](#unidades) | D2 | 21 | ~22 | Unidades de medida |
+| 14 | [`idms`](#idms) | D2 | 6 |  | Catálogo de idiomas |
+| 15 | [`impuestos`](#impuestos) | D2 | 5 |  | Catálogo y configuración de Impuestos en el Sistema |
+| 16 | [`fpas`](#fpas) | D2 | 5 |  | Formas de Pago |
+| 17 | [`festivos`](#festivos) | D2 | 1 |  | Festivos |
+| 18 | [`pt_eventos`](#pt_eventos) | D2 | — |  | Secuencia de Eventos en un contexto |
+| 19 | [`time_dimension`](#time_dimension) | D2 | — |  | Tabla del sistema dimensiones de fecha y tiempo |
+| 20 | [`xxagendas`](#xxagendas) | D2 | — |  | tabla auxiliar de agendas |
+| 21 | [`paises`](#paises) | D3 | 240 |  | Catálogo de Países |
+| 22 | [`deptos`](#deptos) | D3 | 33 |  | Departamentos |
+| 23 | [`ciudades`](#ciudades) | D3 | 1122 |  | Ciudades |
+| 24 | [`ocups`](#ocups) | D3 | 107 |  | Catálogo de Ocupaciones |
+| 25 | [`terceros`](#terceros) | D4 | 18 |  | Terceros |
+| 26 | [`tertipos`](#tertipos) | D4 | 11 |  | Tipos de Tercero |
+| 27 | [`tercats`](#tercats) | D4 | 17 |  | Categorías del tercero |
+| 28 | [`tercerotipos`](#tercerotipos) | D4 | 18 |  | Yo como tercero soy de este tipo de tercero |
+| 29 | [`tercerocats`](#tercerocats) | D4 | 18 |  | Categorias de un tercero |
+| 30 | [`tercnts`](#tercnts) | D4 | 1 |  | Contratos con terceros |
+| 31 | [`tercntdets`](#tercntdets) | D4 | 2 |  | Detalles del contrato |
+| 32 | [`tercops`](#tercops) | D4 | — |  | Copagos y moderadoras contratados |
+| 33 | [`terdocs`](#terdocs) | D4 | — |  | Documentos adjuntos del Tecero |
+| 34 | [`tereves`](#tereves) | D4 | — |  | Eventos generados por el tercero |
+| 35 | [`tarifas`](#tarifas) | D4 | 2 |  | Tarifas |
+| 36 | [`tarifadets`](#tarifadets) | D4 | 4 |  | Valores de servicio por tarifa |
+| 37 | [`pacientes`](#pacientes) | D5 | 3 |  | Catálogo de Pacientes |
+| 38 | [`acomps`](#acomps) | D5 | 1 |  | Acompañantes |
+| 39 | [`pacdocs`](#pacdocs) | D5 | — |  | Documentos adjuntos del paciente |
+| 40 | [`paceves`](#paceves) | D5 | — |  | Eventos del paciente |
+| 41 | [`pacsvs`](#pacsvs) | D5 | — |  | Signos vitales del paciente |
+| 42 | [`vsvitales`](#vsvitales) | D5 | 14 |  | Variables de sgno vital |
+| 43 | [`medicos`](#medicos) | D6 | 3 |  | Catálogo de Médicos |
+| 44 | [`mesps`](#mesps) | D6 | 75 |  | Especialidades médicas |
+| 45 | [`medsers`](#medsers) | D6 | — |  | Servicios asignados al médico |
+| 46 | [`medmdxs`](#medmdxs) | D6 | — |  | Diagnósticos asignados al médico |
+| 47 | [`medages`](#medages) | D6 | 1 |  | Modelo de agenda médica |
+| 48 | [`servicios`](#servicios) | D7 | 2 |  | Catálogo de Servicios |
+| 49 | [`sernotas`](#sernotas) | D7 | — |  | Notas de servicios |
+| 50 | [`omtipos`](#omtipos) | D7 | 10 |  | Tipo de Orden Médica |
+| 51 | [`tomprovs`](#tomprovs) | D7 | — |  | Proveedores configurados para un tipo de orden |
+| 52 | [`mdxs`](#mdxs) | D7 | 12417 |  | Diagnósticos |
+| 53 | [`gdxs`](#gdxs) | D7 | 1 |  | Grupos de Dx |
+| 54 | [`gdxdets`](#gdxdets) | D7 | 4 |  | Diagnósticos agrupados |
+| 55 | [`citas`](#citas) | D8 | 1 |  | Citas |
+| 56 | [`mtcs`](#mtcs) | D8 | 5 |  | Tipos de cita |
+| 57 | [`plantillas`](#plantillas) | D9 | 2 |  | Plantillas de historia clínica |
+| 58 | [`plantillasers`](#plantillasers) | D9 | — |  | Servicios asociados a plantilla |
+| 59 | [`historias`](#historias) | D9 | 1 |  | Historias Clínicas |
+| 60 | [`hcps`](#hcps) | D9 | 1 |  | Registros de Historia Clínica |
+| 61 | [`hcpds`](#hcpds) | D9 | 72 |  | Campos de Historia Clínica |
+| 62 | [`hcpdls`](#hcpdls) | D9 | 2 |  | Valores de lista de Historia Clínica |
+| 63 | [`antecedentes`](#antecedentes) | D9 | 1 |  | Encabezado, información general de antecedentes |
+| 64 | [`antcampos`](#antcampos) | D9 | 15 |  | Campos de Antecedentes |
+| 65 | [`antvalorlistas`](#antvalorlistas) | D9 | 18 |  | Campos de Antecedentes |
+| 66 | [`omes`](#omes) | D9 | — |  | Ordenes médicas |
+| 67 | [`omeds`](#omeds) | D9 | — |  | Detalle de orden médica |
+| 68 | [`incs`](#incs) | D9 | — |  | Incapacidades |
+| 69 | [`gddocs`](#gddocs) | D9 | — |  | Gestión documental |
+| 70 | [`gddocds`](#gddocds) | D9 | — |  | Detalle Gestión Documental |
+| 71 | [`atds`](#atds) | D10 | — |  | Atención de pacientes |
+| 72 | [`atdsdets`](#atdsdets) | D10 | — |  | Detalles de atención de pacientes (Items para facturar) |
+| 73 | [`cfas`](#cfas) | D10 | — |  | Conceptos de facturación |
+| 74 | [`facturas`](#facturas) | D10 | — |  | Facturas |
+| 75 | [`facturads`](#facturads) | D10 | — |  | Detalles de factura |
+| 76 | [`facanuls`](#facanuls) | D10 | — |  | Facturas anuladas |
+| 77 | [`dianresols`](#dianresols) | D10 | — |  | Consecutivos resoluciones Dian |
+| 78 | [`cajas`](#cajas) | D11 | — |  | Cajas |
+| 79 | [`cajeros`](#cajeros) | D11 | — |  | Cajeros |
+| 80 | [`cajaaps`](#cajaaps) | D11 | — |  | Aperturas de caja |
+| 81 | [`cajaccs`](#cajaccs) | D11 | — |  | Conceptos de Caja |
+| 82 | [`cajarcs`](#cajarcs) | D11 | — |  | Recibo de caja |
+| 83 | [`cajarcds`](#cajarcds) | D11 | — |  | Detalles de Recibo de Caja |
+| 84 | [`transacciones`](#transacciones) | D11 | — |  | Transacciones para recibos de caja |
+| 85 | [`transacciondets`](#transacciondets) | D11 | — |  | Detalles de Transacciones |
+| 86 | [`rencrs`](#rencrs) | D12 | — |  | Conceptos para RIPS |
+| 87 | [`rens`](#rens) | D12 | — |  | Envío de Rips por Tercero |
+| 88 | [`rends`](#rends) | D12 | — |  | Detalle de envíos |
+| 89 | [`renrs`](#renrs) | D12 | — |  | Información archivos Rips detalles |
+| 90 | [`renrads`](#renrads) | D12 | — |  | Archivo AD Resumen de archivos Rips |
+| 91 | [`renrafs`](#renrafs) | D12 | — |  | Archvo AF Facturas Rips |
+| 92 | [`renrans`](#renrans) | D12 | — |  | Archivo AN Recién Nacidos |
+| 93 | [`renrusrs`](#renrusrs) | D12 | — |  | Archivo Rips US Usuarios Pacientes atendidos |
+| 94 | [`seg_menus`](#seg_menus) | D1 | - |  | Catálogo jerárquico de menús del sistema médico |
+| 95 | [`seg_menu_permission`](#seg_menu_permission) | D1 | - |  | Asignación (Muchos a Muchos) de menús por Role |
+| 96 | [`seg_usuarios_roles`](#seg_usuarios_roles) | D1 | - |  | Asignación (Muchos a Muchos) de Roles por Usuario |
 
 *«~Filas origen» solo se muestra cuando el volcado trae menos filas que la estimación del servidor de origen (catálogos truncados). Las estimaciones `~` provienen de las estadísticas del motor y pueden ser inexactas.*
 
@@ -696,55 +691,18 @@ Aplana `hcps` ⨝ `hcpds` (solo `hcps.activo = 1`). Columnas: `hcp_id, consecuti
 
 **Cómo leerlo.** Por tabla: propósito, claves, índices y columnas. *Tipo* sin el ancho de visualización (`int(11)` → `int`). *NN* = `NOT NULL`. Las columnas de auditoría estándar (`created_at` y `updated_at`: `timestamp NULL DEFAULT current_timestamp()`; `updated_at` además con `ON UPDATE current_timestamp()`) se **omiten** y se indica con «Auditoría ✔». **Ejemplos** solo en tablas con filas en el volcado: se omiten las columnas `NULL`, las cadenas largas se truncan y **los datos personales están anonimizados** (nombres, documentos, correos, teléfonos y direcciones).
 
-### D1 · Multi-tenant (SaaS) y seguridad
+### D1 · Compañía y seguridad
 *Cuentas, compañías (IPS/consultorios), sedes, usuarios y roles. Raíz del aislamiento de datos.*
 
-#### `saas_cuentas`
-**Cuentas de empresas usuarias del sistema.** Cuenta contratante del SaaS: agrupa una o varias compañías (`saas_cias`). Incluye `username`/`password` (`password` ahora `varchar(400)`): **nunca leer ni exponer**. Fila de ejemplo es de prueba (razón social ficticia).
-- PK: `saas_cuenta_id` · Filas en el volcado: **1** · AUTO_INCREMENT siguiente: 2 · Auditoría ✔ (`created_at`, `updated_at`)
-- **Índices:** `idx_saascuentas_ciuid`(ciudad_id); `idx_saascuentas_plnid`(saas_plan_id)
-
-| Columna | Tipo | NN | Defecto | Notas |
-|---|---|:-:|---|---|
-| `saas_cuenta_id` | int | ✔ |  | **PK** AI |
-| `idtributaria` | varchar(20) |  | NULL |  |
-| `razonsocial` | varchar(250) |  | NULL |  |
-| `direccion` | varchar(200) |  | NULL |  |
-| `email` | varchar(50) |  | NULL |  |
-| `ciudad_id` | int |  | NULL | FK→`ciudades.ciudad_id` |
-| `saas_plan_id` | int |  | NULL | FK→`saas_planes.saas_plan_id` |
-| `identificacion` | varchar(15) |  | NULL |  |
-| `apellidos` | varchar(25) |  | NULL |  |
-| `nombres` | varchar(25) |  | NULL |  |
-| `movil` | varchar(20) |  | NULL |  |
-| `username` | varchar(50) |  | NULL |  |
-| `password` | varchar(400) |  | NULL | **No exponer** (`varchar(400)`). |
-| `supervisor` | tinyint |  | 0 |  |
-| `activa` | smallint |  | 1 |  |
-
-**Ejemplo de datos** (anonimizado):
-
-```yaml
-# fila 1 de 1 (columnas NULL omitidas)
-saas_cuenta_id: 1
-idtributaria: 2222
-razonsocial: empres xyz
-direccion: "[dirección enmascarada]"
-email: a***@xyz.com
-supervisor: 0
-activa: 1
-```
-
 #### `saas_cias`
-**Información de las Compañías usuarias.** **Compañía usuaria (tenant principal).** Casi todas las tablas operativas la referencian con `saas_cia_id`. `nit`+`dv` = identificación tributaria; `idsgsss` = código ante el SGSSS 🔎 (habilitación/REPS); `numeracionxsede` (=1 en el ejemplo) probablemente activa la numeración por sede 🔎. Única por (`saas_cuenta_id`,`idtributaria`). Contiene logo (`logoimagenfichero` longblob) y encabezados/pies de impresión.
+**Información de las Compañías usuarias.** **Compañía usuaria (tenant principal).** Casi todas las tablas operativas la referencian con `saas_cia_id`. `nit`+`dv` = identificación tributaria; `idsgsss` = código ante el SGSSS 🔎 (habilitación/REPS); `numeracionxsede` (=1 en el ejemplo) probablemente activa la numeración por sede 🔎. Contiene logo (`logoimagenfichero` longblob) y encabezados/pies de impresión.
 - PK: `saas_cia_id` · Filas en el volcado: **1** · AUTO_INCREMENT siguiente: 2 · Auditoría ✔ (`created_at`, `updated_at`)
-- **UNIQUE:** `idx_saascias_cueid`(saas_cuenta_id, idtributaria)
-- **Índices:** `idx_saascias_ciuid`(ciudad_id); `idx_saascias_palnid`(saas_plan_id)
+- **Índices:** `idx_saascias_ciuid`(ciudad_id); `idx_saascias_palnid`(saas_plan_id); `idx_saas_cias_codigo`(codigo)
 
 | Columna | Tipo | NN | Defecto | Notas |
 |---|---|:-:|---|---|
 | `saas_cia_id` | int | ✔ |  | **PK** AI |
-| `saas_cuenta_id` | int | ✔ |  | FK→`saas_cuentas.saas_cuenta_id` |
+| `codigo` | varchar(12) | ✔ |  |  |
 | `nit` | varchar(20) |  | NULL |  |
 | `dv` | varchar(2) |  | NULL |  |
 | `razonsocial` | varchar(250) |  | NULL |  |
@@ -773,13 +731,13 @@ activa: 1
 ```yaml
 # fila 1 de 1 (columnas NULL omitidas)
 saas_cia_id: 1
-saas_cuenta_id: 1
+codigo: 6348C
 nit: 800600500
 dv: 4
-razonsocial: WWWWW
+razonsocial: IPS DE PRUEBA S.A.S.
 idtributaria: 15
 direccion: CALLE 35 NO 25 48
-urlweb: abc@xyz.com
+urlweb: empresaabc.com
 telefonos: 11111
 celular: 4545454
 email: correo@empresa.com
@@ -802,7 +760,6 @@ numeracionxsede: 1
 | `codsede` | varchar(10) |  | NULL |  |
 | `nomsede` | varchar(250) |  | NULL |  |
 | `direccion` | varchar(200) |  | NULL |  |
-| `email` | varchar(50) |  | NULL |  |
 | `ciudad_id` | int |  | NULL | FK→`ciudades.ciudad_id` |
 | `activo` | smallint |  | NULL |  |
 
@@ -819,61 +776,6 @@ email: abc@yahoo.com
 ciudad_id: 423
 activo: 1
 ```
-
-#### `saas_cueusus`
-**Usuarios x compañía.** Asignación usuario ↔ cuenta ↔ compañía ↔ sede. `user_id` **no tiene FK declarada** 🔎 (equivale a `seg_usuarios.seg_usuario_id`).
-- PK: `saas_cueusu_id` · Filas en el volcado: **0** · Sin auditoría estándar
-- **UNIQUE:** `idx_saas_cueu_saas_cueid`(saas_cuenta_id, saas_cia_id, saas_ciasede_id, user_id)
-- **Índices:** `idx_saas_cueu_saas_ciaid`(saas_cia_id); `idx_saas_cueu_saas_ciasid`(saas_ciasede_id)
-
-| Columna | Tipo | NN | Defecto | Notas |
-|---|---|:-:|---|---|
-| `saas_cueusu_id` | int | ✔ |  | **PK** AI |
-| `saas_cuenta_id` | int |  | NULL | FK→`saas_cuentas.saas_cuenta_id` ⚠️CASCADE |
-| `saas_cia_id` | int |  | NULL | FK→`saas_cias.saas_cia_id` |
-| `saas_ciasede_id` | int |  | NULL | FK→`saas_ciasedes.saas_ciasede_id` |
-| `seg_usuario_id` | int |  | NULL |  |
-
-#### `saas_mnds`
-**Monedas.** Catálogo de monedas del plan SaaS (código ISO en `codmoneda`). Sin filas en el dump.
-- PK: `saas_mnd_id` · Filas en el volcado: **0** · Auditoría ✔ (`created_at`, `updated_at`)
-- **UNIQUE:** `idx_saas_mnd_codmoneda`(codmoneda)
-
-| Columna | Tipo | NN | Defecto | Notas |
-|---|---|:-:|---|---|
-| `saas_mnd_id` | int | ✔ |  | **PK** AI |
-| `codmoneda` | varchar(10) | ✔ |  |  |
-| `codmonedanum` | int | ✔ |  |  |
-| `nommoneda` | varchar(30) | ✔ |  |  |
-| `simbolomoneda` | varchar(10) |  | NULL |  |
-
-#### `saas_planes`
-**Planes encabezado.** Planes comerciales del SaaS (encabezado). Sin filas en el dump.
-- PK: `saas_plan_id` · Filas en el volcado: **0** · Auditoría ✔ (`created_at`, `updated_at`)
-- **UNIQUE:** `idx_saas_cia_idplan`(idplan)
-
-| Columna | Tipo | NN | Defecto | Notas |
-|---|---|:-:|---|---|
-| `saas_plan_id` | int | ✔ |  | **PK** AI |
-| `idplan` | varchar(20) | ✔ |  |  |
-| `nomplan` | varchar(250) | ✔ |  |  |
-| `descripcion` | mediumtext |  | NULL |  |
-| `activo` | smallint |  | 1 |  |
-
-#### `saas_plndets`
-**Detalle de planes.** Precio del plan por periodo (`periodomes`) y moneda. Único por (`periodomes`,`saas_mnd_id`) — ⚠️ no incluye `saas_plan_id`, así que solo puede haber un plan por periodo/moneda.
-- PK: `saas_plndet_id` · Filas en el volcado: **0** · Sin auditoría estándar
-- **UNIQUE:** `idx_saas_cia_periodomes`(periodomes, saas_mnd_id)
-- **Índices:** `idx_saas_cia_saas_mndid`(saas_mnd_id); `idx_saas_plnd_ibfk_1`(saas_plan_id)
-
-| Columna | Tipo | NN | Defecto | Notas |
-|---|---|:-:|---|---|
-| `saas_plndet_id` | int | ✔ |  | **PK** AI |
-| `saas_plan_id` | int | ✔ |  | FK→`saas_planes.saas_plan_id` ⚠️CASCADE |
-| `periodomes` | int | ✔ | 1 |  |
-| `nomperiodo` | varchar(30) | ✔ |  |  |
-| `saas_mnd_id` | int | ✔ |  | FK→`saas_mnds.saas_mnd_id` |
-| `vlrservicio` | decimal(16,2) | ✔ | 0.00 |  |
 
 #### `seg_roles`
 **Roles de Usuarios del sistema.** Roles de usuario. PK `seg_role_id` (✅ rev. 3: antes `RoleID`); columnas `Label`, `Comment`. Una fila en el volcado (`Admin`).
@@ -900,14 +802,16 @@ Comment: Usuarios Médicos Asistenciales
 ```
 
 #### `seg_usuarios`
-**Usuarios del sistema.** Usuarios del sistema. `password` es `varchar(400)` y, junto con `username`, usa `utf8mb3`; parece guardar un hash 🔎: **nunca exponer**. `medico_id` enlaza al profesional cuando el usuario es médico; `lenguaje` ↔ `idms.codigo` 🔎. Única por `identificacion` (global, no por compañía). Aún conserva 6 columnas `latin1`.
+**Usuarios del sistema.** Usuarios del sistema. `password` es `varchar(400)` y, junto con `username`, usa `utf8mb3`; se guarda un hash generado en `PHP` usando `password_hash()` con `Argon2id` (PASSWORD_ARGON2ID): **nunca exponer**. `medico_id` enlaza al profesional cuando el usuario es médico; `lenguaje` ↔ `idms.codigo` 🔎. Única por `identificacion` (global, no por compañía). Aún conserva 6 columnas `latin1`.
 - PK: `seg_usuario_id` · Filas en el volcado: **1** · AUTO_INCREMENT siguiente: 2 · Auditoría ✔ (`created_at`, `updated_at`)
-- **UNIQUE:** `idx_segusuarios_identificacion`(identificacion)
-- **Índices:** `idx_segusuarios_apellidosnombres`(apellidos, nombres); `idx_segusuarios_ciudadid`(ciudad_id); `seg_usuarios_medicos_FK`(medico_id); `seg_usuarios_saas_cias_FK`(saas_cia_id);
+- **UNIQUE:** `idx_segusuarios_identificacion`(saas_cia_id,identificacion)
+- **Índices:** `idx_segusuarios_apellidosnombres`(apellidos, nombres); `idx_segusuarios_ciudadid`(ciudad_id); `seg_usuarios_medicos_FK`(medico_id); `seg_usuarios_saas_cias_FK`(saas_cia_id); `fk_seg_usuarios_saas_ciasedes`(saas_ciasede_id)
 
 | Columna | Tipo | NN | Defecto | Notas |
 |---|---|:-:|---|---|
 | `seg_usuario_id` | int | ✔ |  | **PK** AI |
+| `saas_cia_id` | int |  | NULL | FK→`saas_cias.saas_cia_id` |
+| `saas_ciasede_id` | int |  | NULL | FK→`saas_ciasedes.saas_ciasede_id` |
 | `identificacion` | varchar(15) (latin1) |  | NULL |  |
 | `apellidos` | varchar(25) (latin1) |  | NULL |  |
 | `nombres` | varchar(25) (latin1) |  | NULL |  |
@@ -917,16 +821,16 @@ Comment: Usuarios Médicos Asistenciales
 | `email` | varchar(50) (latin1) |  | NULL |  |
 | `username` | varchar(50) (utf8mb3) |  | NULL |  |
 | `password` | varchar(400) (utf8mb3) |  | NULL | **No exponer** (`varchar(400)`), debe guardar un hash  |
-| `saas_cia_id` | int |  | NULL | FK→`saas_cias.saas_cia_id` |
 | `medico_id` | int |  | NULL | FK→`medicos.medico_id` |
 | `activo` | tinyint |  | 1 |  |
-| `lenguaje` | varchar(20) |  | NULL |  |
 
 **Ejemplo de datos** (anonimizado):
 
 ```yaml
 # fila 1 de 1 (columnas NULL omitidas)
 seg_usuario_id: 1 
+saas_cia_id: 1
+saas_ciasede_id: 1
 identificacion: 7871****
 apellidos: Ber***** Ma*****
 nombres: Fran***** Mi****
@@ -935,8 +839,7 @@ direccion: C 32 N 88 00 B CIUDAD
 ciudad_id: 429 
 email: ADMIN@*******.c**
 username: admi****
-password: *************
-saas_cia_id: 1
+password: $argon2id$v=19$m=65536,t=4,p=1$NmlyaEI4SDg1ckI1M1BWaw$CxooZnRH7+V+gstogyG9rGrzAXCfs7YCNbAMZhUcGfU
 activo: 1
 lenguaje: ES
 ```
@@ -3434,14 +3337,12 @@ seg_usuario_id: 1
 | Columna | Tipo | NN | Defecto | Notas |
 |---|---|:-:|---|---|
 | `seg_menu_id` | int | ✔ |  | **PK** AI |
-| `parent_id` | int |  | NULL | FK→`seg_menus.fk_menu_parent` |
-| `label` | varchar(150) |  | NULL |  |
+| `parent_id` | int |  | NULL | FK→`seg_menus.seg_menu_id` |
+| `label` | varchar(150) | ✔ |  |  |
 | `icon` | varchar(100) |  | NULL |  |
 | `route` | varchar(255) |  | NULL |  |
 | `sort_order` | int |  | NULL |  |
 | `is_active` | int |  | NULL | (1 = Habilitado/Visible, 0 = Deshabilitado (Soft Delete)) |
-| `created_at` | TIMESTAMP |  | current_timestamp() |  |
-| `updated_at` | TIMESTAMP |  | current_timestamp() ON UPDATE current_timestamp() |  |
 
 **Ejemplo de datos** (anonimizado):
 
@@ -3453,8 +3354,6 @@ icon: "fa-user-md"
 route: "/pacientes/buscar"
 sort_order: 1
 is_active: 1
-created_at: "2026-11-06 11:14:15"
-updated_at: "2026-11-06 11:14:15"
 ```
 ```yaml
 # fila 2 de 2 (columnas NULL omitidas)
@@ -3465,8 +3364,6 @@ icon: "fa-pill-md"
 route: "/farmacia/pedidos"
 sort_order: 2
 is_active: 1
-created_at: "2026-11-06 11:14:15"
-updated_at: "2026-11-06 11:14:15"
 ```
 
 #### `seg_menu_permission`
@@ -3476,8 +3373,8 @@ updated_at: "2026-11-06 11:14:15"
 
 | Columna | Tipo | NN | Defecto | Notas |
 |---|---|:-:|---|---|
-| `seg_role_id` | int |  | NULL | FK→`seg_menus.fk_rm_role` |
-| `seg_menu_id` | int |  | NULL | FK→`seg_menus.fk_rm_menu` |
+| `seg_role_id` | int | ✔ |  | FK→`seg_roles.seg_role_id` |
+| `seg_menu_id` | int | ✔ |  | FK→`seg_menus.seg_menu_id` |
 | `permisoactivo` | int |  | 0 | (1 - Menú permitido para el Role; 0 - Menú NO permitido para el Role) |
 
 **Ejemplo de datos** (anonimizado):
@@ -3503,11 +3400,9 @@ permisoactivo: 0
 | Columna | Tipo | NN | Defecto | Notas |
 |---|---|:-:|---|---|
 | `seg_usuarios_roles_id` | int | ✔ |  | **PK** AI |
-| `seg_usuario_id` | int |  | NULL | FK→`seg_usuarios.idx_ur_usuario` |
-| `seg_role_id` | int |  | NULL | FK→`seg_roles.idx_ur_role` |
+| `seg_usuario_id` | int | ✔ |  | FK→`seg_usuarios.seg_usuario_id` |
+| `seg_role_id` | int | ✔ |  | FK→`seg_roles.seg_role_id` |
 | `is_active` | int |  | NULL | (1 = Habilitado/Visible, 0 = Deshabilitado (Soft Delete)) |
-| `created_at` | TIMESTAMP |  | current_timestamp() |  |
-| `updated_at` | TIMESTAMP |  | current_timestamp() ON UPDATE current_timestamp() |  |
 
 **Ejemplo de datos** (anonimizado):
 
@@ -3517,8 +3412,6 @@ seg_usuarios_roles_id: 1
 seg_usuario_id: 1
 seg_role_id: 1
 is_active: 1
-created_at: "2026-11-06 11:14:15"
-updated_at: "2026-11-06 11:14:15"
 ```
 
 ---
@@ -3831,7 +3724,7 @@ COMMIT;  -- o ROLLBACK;
 | 12 | 22 columnas `*_id` sin FK (incluye `consecutivos.dianresol_id`, nueva) | Ver 12.4. |
 
 ### 12.2 FKs sin declarar (columnas `*_id` sin `FOREIGN KEY`) ✅
-`antvalorlistas.antecedente_id` · `atdsdets.servicio_id` · `consecutivos.dianresol_id` (nueva) · `cajaaps.user_id, saas_ciasede_id` · `cajaccs.saas_cia_id` · `cajarcs.saas_ciasede_id, user_id` · `cajas.saas_cia_id` · `cajeros.user_id` · `citas.factura_id` · `gddocs.saas_cia_id, seg_usuaroalta_id` · `impuestos.seg_usuario_id` · `incs.saas_cia_id` · `renrafs.tipo_id` · `rens.fac_id` · `saas_cueusus.user_id` · `tercnts.tar_id, cfa_id` · `transacciones.saas_cia_id, seg_usuario_id`. Tampoco hay FK desde las tablas operativas hacia `tgedets` (los códigos son por convención).
+`antvalorlistas.antecedente_id` · `atdsdets.servicio_id` · `consecutivos.dianresol_id` (nueva) · `cajaaps.user_id, saas_ciasede_id` · `cajaccs.saas_cia_id` · `cajarcs.saas_ciasede_id, user_id` · `cajas.saas_cia_id` · `cajeros.user_id` · `citas.factura_id` · `gddocs.saas_cia_id, seg_usuaroalta_id` · `impuestos.seg_usuario_id` · `incs.saas_cia_id` · `renrafs.tipo_id` · `rens.fac_id` · `tercnts.tar_id, cfa_id` · `transacciones.saas_cia_id, seg_usuario_id`. Tampoco hay FK desde las tablas operativas hacia `tgedets` (los códigos son por convención).
 
 ### 12.3 Coherencia de los datos de ejemplo con los catálogos de `tgedets` ✅
 En la revisión 3 **todas** las columnas con catálogo que tienen datos usan códigos válidos (comprobado): `citas.tiposolicitud = '1'`, `pacientes.estadocivil ∈ {C,S}`, `tipozona = U`, `tipoafiliado = C`, `grupoetnico = 6`, `gruposanguineo = O+`, `sexo ∈ {M,F}`, `tipodoc = CC`, `tercnts.tipocontrato = E`, `hcps.tipodx = 1`, `finalidad = 1`, `causaexterna = 13`, `medicos.tipo = Medico`. Las diferencias de la revisión 2 están en 12.2. Como no hay FK, la integridad por código depende de la aplicación o de una validación previa.
@@ -3891,8 +3784,6 @@ En la revisión 3 **todas** las columnas con catálogo que tienen datos usan có
 | `renrs.ren_id` | `rens.ren_id` | Borrar el padre borra la hija |
 | `renrusrs.ren_id` | `rens.ren_id` | Borrar el padre borra la hija |
 | `saas_ciasedes.saas_cia_id` | `saas_cias.saas_cia_id` | Borrar el padre borra la hija |
-| `saas_cueusus.saas_cuenta_id` | `saas_cuentas.saas_cuenta_id` | Borrar el padre borra la hija |
-| `saas_plndets.saas_plan_id` | `saas_planes.saas_plan_id` | Borrar el padre borra la hija |
 | `sernotas.servicio_id` | `servicios.servicio_id` | Borrar el padre borra la hija |
 | `tarifadets.tarifa_id` | `tarifas.tarifa_id` | Borrar el padre borra la hija |
 | `tercerotipos.tercero_id` | `terceros.tercero_id` | Borrar el padre borra la hija |

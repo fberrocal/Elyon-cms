@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elyon-CMS - Iniciar Sesión (Variante Deep Medical Blue)</title>
+  <!-- Estilos iniciales de la App archivo styles.css -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="login-layout">
+    <!-- Panel Izquierdo con Grafo Animado -->
+    <section class="login-layout__visual" aria-label="Ecosistema de Módulos Elyon-CMS">
+      <a href="#" class="visual-brand" aria-label="Elyon-CMS inicio">
+        <div class="visual-brand__icon" aria-hidden="true">E</div>
+        <span class="visual-brand__text">Elyon-cms</span>
+        <span class="visual-brand__tag">Software de Salud v1.0</span>
+      </a>
+
+      <div class="graph-container" role="img" aria-label="Diagrama de red conectada que representa los módulos hospitalarios de Elyon-CMS">
+        <!-- SVG Connections -->
+        <svg class="graph-svg" viewBox="0 0 520 520" preserveAspectRatio="none" aria-hidden="true">
+          <!-- Conexiones desde el centro (260, 260) a los 8 satélites -->
+          <line x1="260" y1="260" x2="260" y2="45" class="graph-link" />
+          <line x1="260" y1="260" x2="430" y2="105" class="graph-link" />
+          <line x1="260" y1="260" x2="460" y2="245" class="graph-link" />
+          <line x1="260" y1="260" x2="425" y2="395" class="graph-link" />
+          <line x1="260" y1="260" x2="260" y2="475" class="graph-link" />
+          <line x1="260" y1="260" x2="95" y2="395" class="graph-link" />
+          <line x1="260" y1="260" x2="60" y2="245" class="graph-link" />
+          <line x1="260" y1="260" x2="95" y2="105" class="graph-link" />
+        </svg>
+
+        <!-- Nodo Central -->
+        <div class="graph-node graph-node--center">
+          <h3>Software de Salud</h3>
+          <p>Atenci&oacute;n asistencial</p>
+        </div>
+
+        <!-- Nodos Satélites con términos solicitados -->
+        <div class="graph-node graph-node--satellite node-1">Atención en Optometr&iacute;a</div>
+        <div class="graph-node graph-node--satellite node-2">Facturación</div>
+        <div class="graph-node graph-node--satellite node-3">Urgencias</div>
+        <div class="graph-node graph-node--satellite node-4">RIPS & MinSalud</div>
+        <div class="graph-node graph-node--satellite node-5">Resoluciones de Ley</div>
+        <div class="graph-node graph-node--satellite node-6">Historia Cl&iacute;nica</div>
+        <div class="graph-node graph-node--satellite node-7">&Oacute;rdenes M&eacute;dicas</div>
+        <div class="graph-node graph-node--satellite node-8">Calidad & Talento</div>
+      </div>
+    </section>
+
+    <!-- Panel Derecho con Formulario de Login -->
+    <section class="login-layout__form-panel" aria-label="Formulario de inicio de sesión">
+      <div class="login-card">
+        <header class="login-card__header">
+          <h1 class="login-card__title">Iniciar sesión</h1>
+          <p class="login-card__subtitle">Acceso seguro a la plataforma médica y administrativa</p>
+          <div class="company-badge" role="status">
+            <span class="company-badge__dot" aria-hidden="true"></span>
+            <span>Empresa activa: <strong>IPS DE PRUEBA S.A.S. (6348C)</strong></span>
+          </div>
+        </header>
+
+        <form class="login-form" action="#" method="POST" onsubmit="event.preventDefault(); window.location.href='#';">
+          <!-- Campo 1: Email (Identificación de usuario) -->
+          <div class="form-group">
+            <label for="user-email" class="form-group__label">Correo electrónico / Usuario</label>
+            <div class="form-group__input-wrapper">
+              <input 
+                type="email" 
+                id="user-email" 
+                name="email" 
+                class="form-group__input" 
+                placeholder="ejemplo@ips-salud.com" 
+                required 
+                autocomplete="username"
+                aria-required="true"
+                aria-describedby="email-help"
+              >
+            </div>
+            <p id="email-help" class="form-group__helper">Identificación registrada para acceso al sistema</p>
+          </div>
+
+          <!-- Campo 2: Password (Hash seg_usuarios) -->
+          <div class="form-group">
+            <label for="user-password" class="form-group__label">Clave de acceso</label>
+            <div class="form-group__input-wrapper">
+              <input 
+                type="password" 
+                id="user-password" 
+                name="password" 
+                class="form-group__input" 
+                placeholder="••••••••••••" 
+                required 
+                autocomplete="current-password"
+                aria-required="true"
+                aria-describedby="password-help"
+              >
+            </div>
+            <p id="password-help" class="form-group__helper">Validación criptográfica segura en tabla <code>seg_usuarios</code></p>
+          </div>
+
+          <div class="form-options">
+            <label class="form-options__remember">
+              <input type="checkbox" name="remember" id="remember-me">
+              <span>Recordar sesión</span>
+            </label>
+            <a href="#" class="form-options__forgot" aria-label="Recuperar contraseña olvidada">¿Olvidó su clave?</a>
+          </div>
+
+          <button type="submit" class="btn btn--primary" aria-label="Ingresar al sistema Elyon-CMS">
+            Iniciar sesión
+          </button>
+        </form>
+
+        <footer class="login-card__footer">
+          <p>© 2025 Elyon-CMS Salud.  Francisco Berrocal Machado</p>   <!--  Certificación MinSalud & Estándar RIPS. -->
+        </footer>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

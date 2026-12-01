@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elyon-CMS - Dashboard Principal</title>
+  <style>
+    :root {
+      font-size: 10px;
+      --color-primary: #0284c7;
+      --color-primary-dark: #0369a1;
+      --color-secondary: #0f172a;
+      --color-accent: #06b6d4;
+      --color-success: #10b981;
+      --color-warning: #f59e0b;
+      --color-danger: #ef4444;
+      --color-bg-body: #f8fafc;
+      --color-bg-card: #ffffff;
+      --color-border: #e2e8f0;
+      --color-text-main: #0f172a;
+      --color-text-muted: #64748b;
+      --radius-sm: 0.6rem;
+      --radius-md: 1.2rem;
+      --radius-lg: 1.8rem;
+      --shadow-sm: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 0.8rem 2rem rgba(0, 0, 0, 0.06);
+      --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      font-size: 1.5rem;
+      background-color: var(--color-bg-body);
+      color: var(--color-text-main);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar BEM */
+    .dashboard-sidebar {
+      width: 28rem;
+      background-color: #070d19;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      border-right: 0.1rem solid #1e293b;
+      flex-shrink: 0;
+    }
+
+    .dashboard-sidebar__brand {
+      padding: 2.8rem 2.4rem;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      border-bottom: 0.1rem solid #1e293b;
+    }
+
+    .brand-badge {
+      width: 3.8rem;
+      height: 3.8rem;
+      background: linear-gradient(135deg, var(--color-accent), var(--color-primary));
+      border-radius: var(--radius-sm);
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .brand-name {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .dashboard-sidebar__nav {
+      padding: 2.4rem 1.6rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .nav-label {
+      font-size: 1.15rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08rem;
+      color: #64748b;
+      padding: 0.8rem 1.2rem;
+      font-weight: 700;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      padding: 1.2rem 1.6rem;
+      color: #94a3b8;
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      font-size: 1.45rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .nav-item:hover, .nav-item--active {
+      color: #fff;
+      background-color: rgba(2, 132, 199, 0.15);
+      border-left: 0.35rem solid var(--color-primary);
+    }
+
+    .nav-item__badge {
+      margin-left: auto;
+      background-color: var(--color-primary);
+      color: #fff;
+      font-size: 1.1rem;
+      padding: 0.2rem 0.8rem;
+      border-radius: 2rem;
+      font-weight: 700;
+    }
+
+    .dashboard-sidebar__user {
+      padding: 2rem 2.4rem;
+      border-top: 0.1rem solid #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      background-color: #0b1324;
+    }
+
+    .user-avatar {
+      width: 4rem;
+      height: 4rem;
+      border-radius: 50%;
+      background: #0284c7;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .user-info h4 {
+      font-size: 1.4rem;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .user-info p {
+      font-size: 1.2rem;
+      color: #64748b;
+    }
+
+    /* Main Content Area */
+    .dashboard-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .dashboard-topbar {
+      height: 7.5rem;
+      background-color: #fff;
+      border-bottom: 0.1rem solid var(--color-border);
+      padding: 0 3.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar-company {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+    }
+
+    .company-pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.6rem 1.4rem;
+      background-color: #f0fdf4;
+      border: 0.1rem solid #bbf7d0;
+      color: #166534;
+      border-radius: var(--radius-sm);
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 1.6rem;
+    }
+
+    .btn-action {
+      padding: 0.9rem 1.6rem;
+      border-radius: var(--radius-sm);
+      font-size: 1.35rem;
+      font-weight: 600;
+      border: 0.15rem solid var(--color-border);
+      background-color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      color: var(--color-text-main);
+      transition: all 0.2s ease;
+    }
+
+    .btn-action:hover {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .dashboard-content {
+      padding: 3.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3.2rem;
+    }
+
+    /* Welcome Hero */
+    .welcome-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      padding: 3.6rem;
+      border-radius: var(--radius-lg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .welcome-card::after {
+      content: "";
+      position: absolute;
+      right: -5rem;
+      top: -5rem;
+      width: 25rem;
+      height: 25rem;
+      background: radial-gradient(circle, rgba(2, 132, 199, 0.3) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .welcome-card__text h2 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.05rem;
+    }
+
+    .welcome-card__text p {
+      font-size: 1.5rem;
+      color: #94a3b8;
+      margin-top: 0.8rem;
+      max-width: 60rem;
+    }
+
+    /* Metricas Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2rem;
+    }
+
+    .metric-card {
+      background-color: #fff;
+      padding: 2.4rem;
+      border-radius: var(--radius-md);
+      border: 0.1rem solid var(--color-border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .metric-card__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--color-text-muted);
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+
+    .metric-card__value {
+      font-size: 2.8rem;
+      font-weight: 800;
+      color: var(--color-text-main);
+      margin-top: 1.2rem;
+    }
+
+    .metric-card__trend {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-top: 0.8rem;
+    }
+
+    .trend--up { color: var(--color-success); }
+    .trend--alert { color: var(--color-warning); }
+
+    /* Módulos Principales (Grafo llevado a Accesos Directos) */
+    .modules-section__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .modules-section__title {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--color-text-main);
+    }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
+      gap: 2rem;
+    }
+
+    .module-card {
+      background-color: #fff;
+      padding: 2.4rem;
+      border-radius: var(--radius-md);
+      border: 0.1rem solid var(--color-border);
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      position: relative;
+    }
+
+    .module-card:hover {
+      transform: translateY(-0.4rem);
+      box-shadow: var(--shadow-md);
+      border-color: var(--color-primary);
+    }
+
+    .module-card__icon {
+      width: 4.8rem;
+      height: 4.8rem;
+      border-radius: var(--radius-sm);
+      background-color: #e0f2fe;
+      color: var(--color-primary);
+      display: grid;
+      place-items: center;
+      font-size: 2.2rem;
+      font-weight: 700;
+    }
+
+    .module-card__title {
+      font-size: 1.7rem;
+      font-weight: 700;
+    }
+
+    .module-card__desc {
+      font-size: 1.35rem;
+      color: var(--color-text-muted);
+      line-height: 1.4;
+    }
+
+    .module-card__tag {
+      align-self: flex-start;
+      font-size: 1.15rem;
+      font-weight: 600;
+      padding: 0.3rem 0.9rem;
+      border-radius: 2rem;
+      background-color: #f1f5f9;
+      color: #475569;
+    }
+
+    @media (max-width: 1200px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 900px) {
+      body {
+        flex-direction: column;
+      }
+      .dashboard-sidebar {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar de Navegación -->
+  <aside class="dashboard-sidebar" aria-label="Navegación general del sistema">
+    <div class="dashboard-sidebar__brand">
+      <div class="brand-badge" aria-hidden="true">E</div>
+      <div class="brand-name">Elyon-cms</div>
+    </div>
+
+    <nav class="dashboard-sidebar__nav">
+      <span class="nav-label">Navegación Principal</span>
+      <a href="#" class="nav-item nav-item--active" aria-current="page">
+        <span aria-hidden="true">📊</span>
+        <span>Dashboard General</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span aria-hidden="true">🩺</span>
+        <span>Atención Médica</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span aria-hidden="true">🚨</span>
+        <span>Urgencias & Triage</span>
+        <span class="nav-item__badge">12</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span aria-hidden="true">📑</span>
+        <span>Facturación Salud</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span aria-hidden="true">📋</span>
+        <span>RIPS & MinSalud</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span aria-hidden="true">⚖️</span>
+        <span>Resoluciones de Ley</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span aria-hidden="true">💰</span>
+        <span>Cartera & Glosas</span>
+      </a>
+      <a href="#" class="nav-item">
+        <span aria-hidden="true">📚</span>
+        <span>Contabilidad (Mayor)</span>
+      </a>
+    </nav>
+
+    <div class="dashboard-sidebar__user">
+      <div class="user-avatar" aria-hidden="true">DR</div>
+      <div class="user-info">
+        <h4>Dr. Carlos Méndez</h4>
+        <p>Director Médico / Admin</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Contenido Central -->
+  <main class="dashboard-main">
+    <header class="dashboard-topbar">
+      <div class="topbar-company">
+        <div class="company-pill-status">
+          <span style="width:0.8rem; height:0.8rem; background-color:#22c55e; border-radius:50%; display:inline-block;" aria-hidden="true"></span>
+          <span>Sede: <strong>IPS DE PRUEBA S.A.S. (Código 6348C)</strong></span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn-action" aria-label="Cambiar período contable">
+          <span aria-hidden="true">📅</span> Período: Marzo 2025
+        </button>
+        <button class="btn-action" style="background-color:#fee2e2; border-color:#fecaca; color:#b91c1c;" aria-label="Cerrar sesión">
+          <span aria-hidden="true">🚪</span> Salir
+        </button>
+      </div>
+    </header>
+
+    <div class="dashboard-content">
+      <!-- Tarjeta de Bienvenida -->
+      <section class="welcome-card" aria-label="Bienvenida al sistema">
+        <div class="welcome-card__text">
+          <h2>¡Bienvenido al Ecosistema Elyon-CMS!</h2>
+          <p>Autenticación completada con éxito. Todos los módulos hospitalarios, contables y regulatorios se encuentran sincronizados en tiempo real.</p>
+        </div>
+      </section>
+
+      <!-- Métricas Clave -->
+      <section class="metrics-grid" aria-label="Indicadores clave de rendimiento">
+        <article class="metric-card">
+          <div class="metric-card__header">
+            <span>Pacientes en Urgencias</span>
+            <span aria-hidden="true">🚨</span>
+          </div>
+          <div class="metric-card__value">48</div>
+          <div class="metric-card__trend trend--up">↑ 12% vs ayer</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-card__header">
+            <span>Facturación del Día</span>
+            <span aria-hidden="true">💵</span>
+          </div>
+          <div class="metric-card__value">$ 38.4M</div>
+          <div class="metric-card__trend trend--up">↑ 8.5% meta cumplida</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-card__header">
+            <span>Archivos RIPS Validados</span>
+            <span aria-hidden="true">📋</span>
+          </div>
+          <div class="metric-card__value">1,420</div>
+          <div class="metric-card__trend trend--up">100% Norma MinSalud</div>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-card__header">
+            <span>Glosas Pendientes</span>
+            <span aria-hidden="true">⚠️</span>
+          </div>
+          <div class="metric-card__value">14</div>
+          <div class="metric-card__trend trend--alert">3 requieren revisión hoy</div>
+        </article>
+      </section>
+
+      <!-- Módulos del Ecosistema (Reflejo del Grafo) -->
+      <section class="modules-section" aria-label="Módulos del sistema Elyon">
+        <div class="modules-section__header">
+          <h3 class="modules-section__title">Módulos Conectados</h3>
+        </div>
+
+        <div class="modules-grid">
+          <a href="#" class="module-card">
+            <div class="module-card__icon" aria-hidden="true">🩺</div>
+            <h4 class="module-card__title">Atención Médica</h4>
+            <p class="module-card__desc">Historias clínicas electrónicas, órdenes médicas y evolución de pacientes.</p>
+            <span class="module-card__tag">Activo</span>
+          </a>
+
+          <a href="#" class="module-card">
+            <div class="module-card__icon" aria-hidden="true">💳</div>
+            <h4 class="module-card__title">Facturación Salud</h4>
+            <p class="module-card__desc">Emisión electrónica a EPS, liquidación de copagos y CUPS.</p>
+            <span class="module-card__tag">Activo</span>
+          </a>
+
+          <a href="#" class="module-card">
+            <div class="module-card__icon" aria-hidden="true">🚑</div>
+            <h4 class="module-card__title">Urgencias</h4>
+            <p class="module-card__desc">Clasificación triage, camas en observación y despacho de ambulancias.</p>
+            <span class="module-card__tag">En línea</span>
+          </a>
+
+          <a href="#" class="module-card">
+            <div class="module-card__icon" aria-hidden="true">📑</div>
+            <h4 class="module-card__title">RIPS</h4>
+            <p class="module-card__desc">Generación de JSON/XML según resoluciones ministeriales vigentes.</p>
+            <span class="module-card__tag">Validado</span>
+          </a>
+
+          <a href="#" class="module-card">
+            <div class="module-card__icon" aria-hidden="true">⚖️</div>
+            <h4 class="module-card__title">Resoluciones de Ley</h4>
+            <p class="module-card__desc">Cumplimiento normativo, circulares Supersalud e informes oficiales.</p>
+            <span class="module-card__tag">Normativo</span>
+          </a>
+
+          <a href="#" class="module-card">
+            <div class="module-card__icon" aria-hidden="true">📊</div>
+            <h4 class="module-card__title">Contabilidad Central</h4>
+            <p class="module-card__desc">Libro mayor unificado, balances analíticos y conciliaciones automáticas.</p>
+            <span class="module-card__tag">Núcleo Central</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

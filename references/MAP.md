@@ -9,8 +9,8 @@ Los archivos iniciales que contiene el proyecto (*.php, *.css, *.js) son archivo
 ```Plain text
 mi-proyecto/
 │
-├── public/                                 # Frontend.  Parte pública de la aplicación. Archivos estáticos públicos (Apache/Nginx expone esto). 
-│   ├── index.html                          # Página Web pública.  Página HTML principal para el público. 
+├── public/                                 # Frontend.  Parte Frontend de la aplicación. Archivos estáticos públicos (Apache/Nginx expone esto). 
+│   ├── index.html                          # Página Web Frontend.  Página HTML principal para el público. 
 │   ├── css/                                # Archivos de estilos.
 │   │   └── app.css                         # Estilos de la aplicación base.
 │   ├── js/                                 # Archivos de la lógica Javascript.
@@ -20,7 +20,7 @@ mi-proyecto/
 │   │       └── usuarios.js                 # Módulos de Usuarios (Archivo de Ejemplo).
 │   └── img/                                # Imágenes utilizadas en la aplicación.
 │
-├── backend/                                # Backend.  Parte privada de la aplicación. Archivos de la lógica del servidor (NO accesible directamente).
+├── src/                                    # Backend.  Parte privada de la aplicación. Archivos de la lógica del servidor (NO accesible directamente).
 │   ├── config/                             # Configuraciones (Configuración de la aplicación).
 │   │   └── config.php                      # Configuraciones del Sistema (Archivo de Ejemplo).
 │   ├── core/                               # Archivos de procesos del Servidor (Infraestructura reutilizable).
@@ -41,6 +41,13 @@ mi-proyecto/
 │
 ├── references/                             # Documentación de referencia para agentes/desarrolladores.
 │   ├── resources/                          # Recursos y archivos guía para el diseño.
+│   │   ├── dashboard_inicial               # Elementos de diseño del Prototipo de Dashboard inicial.
+│   │   │   ├── code.html                   # Fichero HTML del prototipo de Dashboard inicial.
+│   │   │   └── screen.png                  # Imagen del prototipo de Dashboard inicial.
+│   │   └── login                           # Elementos de diseño de la pantalla de Login.
+│   │   │   ├── code.html                   # Fichero HTML de la pantalla de Login.
+│   │   │   ├── styles.css                  # Fichero de Estilos CSS de la pantalla de Login.
+│   │   │   └── screen.png                  # Imagen de la pantalla de Login.
 │   ├── planes/                             # Planes de Implementación de cada Fase de Desarrollo.
 │   ├── tasks/                              # Listado de Tareas de cada Plan de Implementación.
 │	├── database/                           # Directorio para el fichero de especificación de la Base de Datos.
@@ -48,7 +55,6 @@ mi-proyecto/
 │   ├── code-preferences.md                 # Especificación de Preferencias de Código.
 │   ├── general-instruccions.md             # Especificación de Instrucciones Generales para el LLM.
 │   ├── MAP.md                              # Estructura de carpetas del proyecto.
-│   ├── publicpage-spec.md                  # Especificación de la página web pública del sistema.
 │   └── style-preferences.md                # Especificación de Preferencias de Estilo.
 │
 ├── storage/                                # Directorio de almacenamiento del Sistema (NO accesible directamente).

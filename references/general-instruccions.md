@@ -5,7 +5,6 @@
 - Si el Agente duda, que revise las especificaciones del proyecto y si no que pregunte al Usuario.
 - El Aplicativo debe funcionar en Chrome, Firefox y Edge.
 - El Aplicativo debe tener `Accesibilidad Básica`.
-- Aplica `Optimización SEO` básica al Proyecto.
 - `NO` realices pruebas del código desarrollado.  Las pruebas la realiza el Ingeniero De Pruebas.  Una vez pasadas las pruebas, se finaliza la Fase y se inicia la Fase siguiente por instrucción del usuario.
 - Consulta la estructura de archivos del proyecto en el fichero `references/MAP.md`.  `NO` realices una exploración completa del repositorio salvo que sea estrictamente necesario.
 - `NO` actualices el MAP.md, sólo antualizalo cuando lo solicite el usuario.
